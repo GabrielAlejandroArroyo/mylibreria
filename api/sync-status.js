@@ -1,5 +1,39 @@
 const { getGithubConfig, githubRepoFetch, jsonError, WORKFLOW_FILE } = require("./github");
 
+function inferFailureHint(steps) {
+  const byName = (name) => (steps || []).find((step) => step.name === name);
+  const syncStep = byName("Sincronizar biblioteca Suno");
+  const warnStep = byName("Aviso sin sesión Suno");
+  if (syncStep?.conclusion === "failure") {
+    return {
+      failure_hint: "suno_cookie_expired",
+      user_message:
+        "La sesión Suno en GitHub expiró. En suno.com copiá __client → .env → .\\scripts\\push_suno_cookie_to_github.ps1 y volvé a Actualizar.",
+    };
+  }
+  if (warnStep?.conclusion === "success" && syncStep?.conclusion === "skipped") {
+    return {
+      failure_hint: "suno_cookie_missing",
+      user_message:
+        "Falta SUNO_COOKIE en GitHub Actions. Subila con .\\scripts\\push_suno_cookie_to_github.ps1.",
+    };
+  }
+  return {
+    failure_hint: "workflow_failed",
+    user_message: "La sync falló en GitHub. Revisá la pestaña Actions del repo.",
+  };
+}
+
+async function failureDetails(config, runId) {
+  const jobsRes = await githubRepoFetch(config, `/actions/runs/${runId}/jobs`);
+  if (!jobsRes.ok) {
+    return inferFailureHint([]);
+  }
+  const jobsData = await jobsRes.json();
+  const steps = jobsData.jobs?.[0]?.steps || [];
+  return inferFailureHint(steps);
+}
+
 /**
  * GET ?since=ISO — estado del run de sync disparado desde la web.
  */
@@ -36,7 +70,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  return res.status(200).json({
+  const payload = {
     ok: true,
     found: true,
     status: run.status,
@@ -44,5 +78,13 @@ module.exports = async function handler(req, res) {
     html_url: run.html_url,
     created_at: run.created_at,
     updated_at: run.updated_at,
-  });
+    run_id: run.id,
+  };
+
+  if (run.status === "completed" && run.conclusion === "failure") {
+    const hint = await failureDetails(config, run.id);
+    Object.assign(payload, hint);
+  }
+
+  return res.status(200).json(payload);
 };
