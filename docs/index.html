@@ -37,6 +37,7 @@
         <button type="button" data-view="nuevos" class="nav-btn">
           <svg viewBox="0 0 24 24"><path d="M12 3v10l6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
           Nuevos
+          <span class="nav-badge" data-nuevos-badge hidden>0</span>
         </button>
       </nav>
       <div class="side-label">Estilos</div>
@@ -50,7 +51,7 @@
           <button type="button" data-view="buscar">Buscar</button>
           <button type="button" data-view="biblioteca">Biblioteca</button>
           <button type="button" data-view="gustos">Me gusta <span class="nav-badge" data-likes-badge hidden>0</span></button>
-          <button type="button" data-view="nuevos">Nuevos</button>
+          <button type="button" data-view="nuevos">Nuevos <span class="nav-badge" data-nuevos-badge hidden>0</span></button>
         </nav>
         <div class="sync-bar">
           <span id="sync-status">Conectá tu cuenta de Suno para escuchar y traer temas nuevos.</span>
@@ -87,6 +88,7 @@
                 <svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l10 6-10 6z"/></svg>
               </button>
               <button type="button" id="ficha-like" class="icon-btn like" aria-label="Me gusta" aria-pressed="false">♡</button>
+              <button type="button" id="ficha-suno-link" class="btn-ghost" hidden>Copiar enlace Suno</button>
             </div>
             <div class="seek-row ficha-seek">
               <span id="ficha-current">0:00</span>

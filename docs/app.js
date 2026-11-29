@@ -409,6 +409,8 @@ async function paintFicha(isPaused) {
     ? PLAY.replace("<svg", '<svg id="ficha-play-icon"')
     : PAUSE.replace("<svg", '<svg id="ficha-play-icon"');
   document.querySelector("#ficha-total").textContent = formatTime(track.duracion_seg);
+  const sunoBtn = document.querySelector("#ficha-suno-link");
+  if (sunoBtn) sunoBtn.hidden = !track.url_suno;
   paintLikeButtons(track);
   const lyricsBox = document.querySelector("#ficha-lyrics");
   paintKaraokeOffset();
@@ -1207,6 +1209,11 @@ audio.addEventListener("error", () => {
 
 document.addEventListener("keydown", (event) => {
   if (event.target.matches("input, textarea")) return;
+  if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    event.preventDefault();
+    document.querySelector("#search")?.focus();
+    return;
+  }
   if (event.code === "Space") {
     event.preventDefault();
     document.querySelector("#play").click();
@@ -1227,6 +1234,30 @@ function setSyncControls() {
 function setSyncStatus(text) {
   const node = document.querySelector("#sync-status");
   if (node) node.textContent = text;
+}
+
+function countNuevosTracks() {
+  return state.tracks.filter((track) => track.nuevo || state.nuevos.includes(track.id)).length;
+}
+
+function updateNuevosBadge() {
+  const count = countNuevosTracks();
+  document.querySelectorAll("[data-nuevos-badge]").forEach((node) => {
+    node.textContent = String(count);
+    node.hidden = count === 0;
+  });
+}
+
+function applyPublishedCatalogMeta(payload) {
+  updateNuevosBadge();
+  if (state.localApi) return;
+  const total = payload.total ?? state.tracks.length;
+  const nuevosCount = countNuevosTracks();
+  const cuando = formatSyncTime(payload.ultima_sync);
+  let text = `Catálogo publicado: ${total} tema(s)`;
+  if (cuando) text += ` · actualizado ${cuando}`;
+  if (nuevosCount) text += ` · ${nuevosCount} nuevo(s) — mirá la vista Nuevos`;
+  setSyncStatus(text);
 }
 
 async function probeLocalApi() {
@@ -1283,8 +1314,11 @@ async function reloadCatalogFromPublished() {
   renderTags();
   render();
   paintPlayer();
+  applyPublishedCatalogMeta(payload);
   const cuando = formatSyncTime(payload.ultima_sync);
-  setSyncStatus(`Lista actualizada: ${payload.total || state.tracks.length} temas${cuando ? ` · ${cuando}` : ""}.`);
+  if (state.localApi) {
+    setSyncStatus(`Lista actualizada: ${payload.total || state.tracks.length} temas${cuando ? ` · ${cuando}` : ""}.`);
+  }
 }
 
 async function syncSunoLibrary() {
@@ -1365,7 +1399,21 @@ async function reloadCatalog() {
   renderTags();
   render();
   paintPlayer();
+  applyPublishedCatalogMeta(payload);
 }
+
+document.querySelector("#ficha-suno-link")?.addEventListener("click", async () => {
+  const track = currentTrack();
+  const url = track?.url_suno;
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    setSyncStatus("Enlace de Suno copiado al portapapeles.");
+  } catch {
+    window.open(url, "_blank", "noopener");
+    setSyncStatus("No se pudo copiar; se abrió Suno en una pestaña nueva.");
+  }
+});
 
 document.querySelector("#session-btn").addEventListener("click", () => {
   document.querySelector("#session-dialog").showModal();
