@@ -23,6 +23,12 @@ La cookie caduca: si el sync falla en Actions, renovala en el navegador (sesión
 
 - Actions: job en verde; commit «Publicar sitio y actualizar biblioteca» si hubo cambios.
 - Revisar `sync_estado.json` y cantidad de temas en `catalogo.json` / `docs/temas.json`.
+- Con `SUNO_COOKIE` configurado, el job corre `scripts/validar_sync_estado.py` después de `sincronizar.py` (comprueba `ultima_sync` ISO). Si el sync falla, **no** llega al paso Publicar (no se commitea estado a medias).
+- **Ejecución manual:** Actions → Sincronizar Suno → Run workflow. Desactivá `skip_sync` para traer temas de Suno; activalo para solo regenerar `docs/` sin API.
+
+### Commit opcional tras sync
+
+Si no hay cambios en catálogo ni sitio, el paso Publicar no crea commit (comportamiento esperado). Si hubo sync con temas nuevos, revisá que `sync_estado.json` incluya `ultima_sync` actualizado en el commit.
 
 ## Qué ve el usuario en Pages sin cookie nueva
 
