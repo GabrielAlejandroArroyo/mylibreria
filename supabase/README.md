@@ -1,6 +1,18 @@
 # Supabase — Mi Librería
 
-## Crear el proyecto (una vez)
+## Recomendado: local en Docker (sin cupo en la nube)
+
+Si ya tenés 2 proyectos en el plan gratis o no querés un proyecto cloud para este repo:
+
+```powershell
+.\scripts\supabase-local.ps1 -Start
+.\scripts\supabase-local.ps1 -PrintEnv   # pegar en .env
+python scripts/verificar_supabase.py
+```
+
+Guía completa: [docs/infra/stack-local-docker.md](../infra/stack-local-docker.md). Varios repos: [puertos-por-proyecto.md](../infra/puertos-por-proyecto.md).
+
+## Crear el proyecto en la nube (opcional)
 
 1. Entrá a [supabase.com](https://supabase.com) → **New project**.
 2. Nombre sugerido: `mylibreria`. Región cercana. **Enable Data API**.

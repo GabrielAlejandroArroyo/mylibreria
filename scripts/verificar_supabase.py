@@ -29,6 +29,7 @@ def main() -> int:
     key = (
         os.environ.get("SUPABASE_PUBLISHABLE_KEY")
         or os.environ.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or os.environ.get("SUPABASE_ANON_KEY")
         or ""
     )
     if not url or not key:

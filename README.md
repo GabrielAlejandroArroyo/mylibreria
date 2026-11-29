@@ -11,6 +11,10 @@ App publicada: https://gabrielalejandroarroyo.github.io/mylibreria/
 - Muestra letra y karaoke cuando hay timings en `docs/karaoke_timings.json`.
 - En local: sincroniza la biblioteca con tu cuenta Suno y sirve la API.
 
+## Supabase local (sin proyecto en la nube)
+
+Con Docker Desktop: `.\scripts\supabase-local.ps1 -Start` → ver [docs/infra/stack-local-docker.md](docs/infra/stack-local-docker.md).
+
 ## Cómo correrla en tu compu
 
 1. Python 3.12+.
