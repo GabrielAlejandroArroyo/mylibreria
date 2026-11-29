@@ -1,0 +1,43 @@
+# Stack local aislado: project_id define prefijos de contenedores Docker (no cuenta en la nube).
+# Otro repo: copiá el bloque de puertos a +10 por app (ver docs/infra/puertos-por-proyecto.md).
+project_id = "mylibreria"
+
+[api]
+enabled = true
+port = 55321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 15
+
+[db.pooler]
+enabled = false
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = true
+port = 55323
+
+[local_smtp]
+enabled = true
+port = 55324
+
+[storage]
+enabled = true
+
+[analytics]
+enabled = true
+port = 55327
+backend = "postgres"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:8765"
+additional_redirect_urls = ["http://127.0.0.1:8765/**"]
+enable_signup = false

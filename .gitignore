@@ -9,3 +9,6 @@ playable/
 .env.*
 !.env.example
 web/temas.json
+supabase/.branches
+supabase/.temp
+.vercel
