@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "20 * * * *"
   workflow_dispatch:
+    inputs:
+      skip_sync:
+        description: "Solo regenerar sitio y publicar (sin llamar a sincronizar.py)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -46,11 +51,14 @@ jobs:
           Write-Warning "Sin SUNO_COOKIE: se publica el catálogo del repo, sin traer temas nuevos de Suno."
           echo "::warning::Configurá el secret SUNO_COOKIE en Settings → Secrets → Actions para sincronizar tu biblioteca."
       - name: Sincronizar biblioteca Suno
-        if: steps.suno.outputs.has_cookie == 'true'
+        if: steps.suno.outputs.has_cookie == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_sync == true)
         env:
           SUNO_COOKIE: ${{ secrets.SUNO_COOKIE }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python sincronizar.py --publicar-web
+      - name: Validar sync_estado tras sync
+        if: steps.suno.outputs.has_cookie == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_sync == true)
+        run: python scripts/validar_sync_estado.py
       - name: Publicar
         shell: pwsh
         run: |
