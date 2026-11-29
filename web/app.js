@@ -420,9 +420,10 @@ async function paintFicha(isPaused) {
 }
 
 function audioUrl(track) {
+  if (!track?.id) return "";
   if (state.localApi) return `${state.localApi}/api/audio/${track.id}`;
   if (track.audio_web) return track.audio_web;
-  return "";
+  return CLOUDFRONT_CLIP(track.id);
 }
 
 function embedFrame() {
@@ -963,14 +964,20 @@ function playTrack(track, queue, options = {}) {
   cacheKaraokeForTrack(track);
   prefetchTrackBundle(track);
   stopCurrentTrack();
-  const source = state.localApi ? audioUrl(track) : "";
+  const source = audioUrl(track);
   if (source) {
+    state.usingEmbed = false;
+    state.embedStarted = 0;
+    state.audioLeadSec = 0;
     audio.src = source;
-    audio.play().catch(() => playInPage(track));
+    const started = audio.play();
+    if (started?.catch) started.catch(() => playInPage(track));
   } else {
     playInPage(track);
   }
   state.karaokeActive = -1;
+  resetKaraokeVisuals();
+  updateKaraokeHighlight(0);
   remember(track);
   openFicha();
   paintPlayer();
@@ -1179,7 +1186,10 @@ seek.addEventListener("input", () => {
   document.querySelector("#time-current").textContent = formatTime((seek.value / 1000) * audio.duration);
 });
 seek.addEventListener("change", () => {
-  if (audio.duration) audio.currentTime = (seek.value / 1000) * audio.duration;
+  if (!state.usingEmbed && audio.duration) {
+    audio.currentTime = (seek.value / 1000) * audio.duration;
+    syncHtml5UiFromAudio();
+  }
   state.seeking = false;
 });
 document.querySelector("#volume").addEventListener("input", (event) => {
@@ -1187,14 +1197,31 @@ document.querySelector("#volume").addEventListener("input", (event) => {
   localStorage.setItem("suno-volume", String(audio.volume));
 });
 
-audio.addEventListener("timeupdate", () => {
-  document.querySelector("#time-current").textContent = formatTime(audio.currentTime);
-  document.querySelector("#time-total").textContent = formatTime(audio.duration || currentTrack()?.duracion_seg || 0);
-  if (!state.seeking && audio.duration) seek.value = String(Math.floor((audio.currentTime / audio.duration) * 1000));
-  updateKaraokeHighlight(audio.currentTime);
+function syncHtml5UiFromAudio() {
+  if (state.usingEmbed) return;
+  const elapsed = playbackElapsed();
+  const total = audio.duration || currentTrack()?.duracion_seg || 0;
+  document.querySelector("#time-current").textContent = formatTime(elapsed);
+  document.querySelector("#time-total").textContent = formatTime(total);
+  document.querySelector("#ficha-current").textContent = formatTime(elapsed);
+  document.querySelector("#ficha-total").textContent = formatTime(total);
+  if (total > 0) {
+    const value = String(Math.floor((elapsed / total) * 1000));
+    if (!state.seeking) seek.value = value;
+    document.querySelector("#ficha-seek").value = value;
+  }
+  updateKaraokeHighlight(elapsed);
+}
+
+audio.addEventListener("timeupdate", syncHtml5UiFromAudio);
+audio.addEventListener("play", () => {
+  paintPlayer();
+  syncHtml5UiFromAudio();
 });
-audio.addEventListener("play", paintPlayer);
-audio.addEventListener("pause", paintPlayer);
+audio.addEventListener("pause", () => {
+  paintPlayer();
+  syncHtml5UiFromAudio();
+});
 audio.addEventListener("ended", () => step(1));
 audio.addEventListener("error", () => {
   const artist = document.querySelector("#now-artist");
