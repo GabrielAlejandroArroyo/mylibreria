@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python scripts/preparar_build_vercel.py",
+  "outputDirectory": "docs",
+  "installCommand": "pip install -r requirements-vercel-build.txt",
+  "git": {
+    "deploymentEnabled": false
+  }
+}

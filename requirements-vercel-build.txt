@@ -1,0 +1,1 @@
+# Static site build only (generar_sitio.py); FastAPI is not required on Vercel for #37.

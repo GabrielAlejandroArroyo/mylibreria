@@ -7,7 +7,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from servidor import extract_tags
+from catalog_tags import extract_tags
 
 ROOT = Path(__file__).resolve().parent
 CATALOG_PATH = ROOT / "catalogo.json"
@@ -73,8 +73,10 @@ def main() -> None:
     catalog = json.dumps(payload, ensure_ascii=False)
     (DOCS_DIR / "temas.json").write_text(catalog, encoding="utf-8")
     (WEB_DIR / "temas.json").write_text(catalog, encoding="utf-8")
-    for name in ("index.html", "estilos.css", "app.js"):
-        shutil.copy2(WEB_DIR / name, DOCS_DIR / name)
+    for name in ("index.html", "estilos.css", "app.js", "public-config.js"):
+        src = WEB_DIR / name
+        if src.is_file():
+            shutil.copy2(src, DOCS_DIR / name)
     karaoke_src = ROOT / "karaoke_timings.json"
     if karaoke_src.is_file():
         shutil.copy2(karaoke_src, DOCS_DIR / "karaoke_timings.json")
