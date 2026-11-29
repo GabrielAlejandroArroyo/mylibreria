@@ -24,7 +24,15 @@ Pasos iniciales: [infra/vercel-setup.md](infra/vercel-setup.md). Sin secrets, el
 
 Repo → Settings → Secrets and variables → Actions → New repository secret → `SUNO_COOKIE`.
 
-La cookie caduca: si el sync falla en Actions, renovala en el navegador (sesión suno.com), actualizá el secret y volvé a ejecutar el workflow manualmente.
+**Desde Windows (recomendado):** copiá `__client` en suno.com, ponelo en `.env` como `SUNO_COOKIE=__client=...` (gitignored) y corré:
+
+```powershell
+.\scripts\push_suno_cookie_to_github.ps1
+```
+
+El script sube el secret sin imprimir la cookie y listás los nombres con `gh secret list`.
+
+La cookie caduca: si el log dice *cookie expiró*, repetí el script con cookie nueva y volvé a disparar **Sincronizar Suno** (web, Actions o `POST /api/sync-trigger` en Vercel).
 
 ### Verificar sync exitoso
 
@@ -60,7 +68,8 @@ Sin `GITHUB_SYNC_DISPATCH_TOKEN`, el botón vuelve al comportamiento anterior: s
 | Síntoma | Acción |
 |---------|--------|
 | Sync local falla al instante | Revisar `.env` y renovar cookie Suno |
-| Pages desactualizada respecto a la cuenta | Configurar o renovar `SUNO_COOKIE` en Actions y disparar workflow |
+| Pages desactualizada respecto a la cuenta | Renovar `SUNO_COOKIE` (`push_suno_cookie_to_github.ps1`) y disparar workflow |
+| Actions: *cookie expiró o no hay sesión* | Cookie vieja en el secret → suno.com → `.env` → `push_suno_cookie_to_github.ps1` |
 | Karaoke sin línea activa | Falta timing en `docs/karaoke_timings.json`; opcional regenerar con scripts de karaoke |
 | Letra desfasada del audio | Ver [karaoke-sync-audit.md](karaoke-sync-audit.md): en Vercel suele ser embed + lead fijo; en local suele ir con `audio.currentTime` |
 | Faltan timings en `karaoke_timings.json` | `python scripts/completar_karaoke_faltante.py` y luego `python generar_sitio.py` |
