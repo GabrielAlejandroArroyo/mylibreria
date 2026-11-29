@@ -54,6 +54,7 @@ Si no hay cambios en catálogo ni sitio, el paso Publicar no crea commit (compor
 | Sync local falla al instante | Revisar `.env` y renovar cookie Suno |
 | Pages desactualizada respecto a la cuenta | Configurar o renovar `SUNO_COOKIE` en Actions y disparar workflow |
 | Karaoke sin línea activa | Falta timing en `docs/karaoke_timings.json`; opcional regenerar con scripts de karaoke |
+| Letra desfasada del audio | Ver [karaoke-sync-audit.md](karaoke-sync-audit.md): en Vercel suele ser embed + lead fijo; en local suele ir con `audio.currentTime` |
 
 ## SWF
 
