@@ -5,7 +5,7 @@
 | Entorno | Qué sirve | Sync Suno |
 |---------|-----------|-----------|
 | Local `127.0.0.1:8765` | FastAPI + `web/` | Sí, vía API `/api/sincronizar` o `sincronizar.py` con `SUNO_COOKIE` en `.env` |
-| Vercel | `docs/` del build Actions | No directo; catálogo embebido en deploy |
+| Vercel | `docs/` + funciones `api/` | Sí vía botón → `api/sync-trigger` → workflow Actions (sin cookie en el navegador) |
 | GitHub Pages | `docs/` en `main` (transición) | No directo; ver [transicion-pages-vercel.md](infra/transicion-pages-vercel.md) |
 
 ## Deploy Vercel (Actions)
@@ -37,10 +37,18 @@ La cookie caduca: si el sync falla en Actions, renovala en el navegador (sesión
 
 Si no hay cambios en catálogo ni sitio, el paso Publicar no crea commit (comportamiento esperado). Si hubo sync con temas nuevos, revisá que `sync_estado.json` incluya `ultima_sync` actualizado en el commit.
 
+## Actualizar biblioteca en Vercel
+
+1. En **Vercel** → proyecto → Settings → Environment Variables → **`GITHUB_SYNC_DISPATCH_TOKEN`**: PAT fine-grained (o classic) del repo con permiso **Actions: read and write** (y acceso al repo `mylibreria`). Solo en servidor; nunca en el front.
+2. En **GitHub Actions** debe seguir existiendo **`SUNO_COOKIE`** para que el workflow traiga temas de Suno.
+3. El usuario toca **Actualizar biblioteca** → `POST /api/sync-trigger` → workflow **Sincronizar Suno** → la UI hace polling hasta que termina → recarga `temas.json`.
+
+Sin `GITHUB_SYNC_DISPATCH_TOKEN`, el botón vuelve al comportamiento anterior: solo recarga el catálogo publicado y lo indica en el mensaje de estado.
+
 ## Qué ve el usuario en Pages sin cookie nueva
 
 - La web sigue funcionando con el catálogo ya publicado.
-- «Actualizar biblioteca» en Pages no trae temas nuevos de la cuenta; el mensaje en UI indica usar el reproductor local o configurar el secret en GitHub.
+- En GitHub Pages (si aún se usa) no hay `api/`; ahí «Actualizar» solo recarga `temas.json`. En Vercel aplica la sección anterior.
 
 ## Qué ve el usuario en local
 

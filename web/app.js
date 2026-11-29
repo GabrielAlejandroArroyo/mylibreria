@@ -1344,7 +1344,7 @@ async function probeLocalApi() {
   state.tieneSesion = false;
   setSyncControls();
   setSyncStatus(
-    "En la web se muestra el catálogo publicado. Para traer tu biblioteca Suno: reproductor local o secret SUNO_COOKIE en GitHub Actions.",
+    "En la web: «Actualizar biblioteca» sincroniza vía GitHub si está configurado, o muestra el catálogo publicado. Local: puerto 8765.",
   );
   return null;
 }
@@ -1354,6 +1354,120 @@ function formatSyncTime(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchPublishedCatalogMeta() {
+  try {
+    const response = await fetch(`temas.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) return { ultima_sync: "", total: 0 };
+    const payload = await response.json();
+    return {
+      ultima_sync: payload.ultima_sync || "",
+      total: Number(payload.total) || (payload.temas?.length ?? 0),
+    };
+  } catch {
+    return { ultima_sync: "", total: 0 };
+  }
+}
+
+async function waitForPublishedCatalogRefresh(beforeMeta) {
+  setSyncStatus("Sync lista. Esperando que se publique el sitio…");
+  const deployDeadline = Date.now() + 18 * 60 * 1000;
+  while (Date.now() < deployDeadline) {
+    await waitMs(12_000);
+    const nowMeta = await fetchPublishedCatalogMeta();
+    const ultimaChanged =
+      beforeMeta.ultima_sync && nowMeta.ultima_sync && nowMeta.ultima_sync !== beforeMeta.ultima_sync;
+    const totalGrew = nowMeta.total > beforeMeta.total;
+    if (ultimaChanged || totalGrew) {
+      await reloadCatalogFromPublished();
+      const nuevos = countNuevosTracks();
+      const cuando = formatSyncTime(nowMeta.ultima_sync);
+      let text = "Biblioteca actualizada desde Suno.";
+      if (cuando) text += ` · ${cuando}`;
+      if (nuevos) text += ` · ${nuevos} nuevo(s)`;
+      setSyncStatus(text);
+      return true;
+    }
+  }
+  await reloadCatalogFromPublished();
+  setSyncStatus("Sync en GitHub terminó. Si no ves novedades, esperá el deploy o refrescá en un minuto.");
+  return false;
+}
+
+async function triggerRemoteSyncAndWait() {
+  const beforeMeta = await fetchPublishedCatalogMeta();
+  setSyncStatus("Pedido de sincronización con Suno…");
+
+  let since = new Date().toISOString();
+  try {
+    const response = await fetch("/api/sync-trigger", { method: "POST" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) {
+      if (body.error === "sync_not_configured") {
+        setSyncStatus("Sin token de sync en Vercel. Mostrando el catálogo ya publicado…");
+        await reloadCatalogFromPublished();
+        return;
+      }
+      if (body.error === "sync_in_progress") {
+        setSyncStatus("Ya hay una sync en GitHub. Esperá y volvé a tocar Actualizar.");
+        return;
+      }
+      setSyncStatus(body.detail || "No se pudo disparar la sincronización.");
+      return;
+    }
+    since = body.since || since;
+  } catch {
+    setSyncStatus("No hay API de sync en este host. Recargando catálogo publicado…");
+    await reloadCatalogFromPublished();
+    return;
+  }
+
+  setSyncStatus("Sincronizando en GitHub… puede tardar varios minutos.");
+  const deadline = Date.now() + 25 * 60 * 1000;
+  let sawRun = false;
+
+  while (Date.now() < deadline) {
+    await waitMs(15_000);
+    try {
+      const statusRes = await fetch(`/api/sync-status?since=${encodeURIComponent(since)}`);
+      const status = await statusRes.json().catch(() => ({}));
+      if (status.found) sawRun = true;
+
+      if (status.status === "queued" || status.status === "in_progress" || status.status === "waiting") {
+        setSyncStatus(`Sincronizando en GitHub (${status.status})…`);
+        continue;
+      }
+
+      if (status.status === "completed") {
+        if (status.conclusion === "success") {
+          await waitForPublishedCatalogRefresh(beforeMeta);
+          return;
+        }
+        setSyncStatus("La sync falló en GitHub. Revisá la pestaña Actions del repo.");
+        return;
+      }
+
+      if (!sawRun) {
+        const nowMeta = await fetchPublishedCatalogMeta();
+        if (
+          (beforeMeta.ultima_sync && nowMeta.ultima_sync && nowMeta.ultima_sync !== beforeMeta.ultima_sync) ||
+          nowMeta.total > beforeMeta.total
+        ) {
+          await reloadCatalogFromPublished();
+          return;
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  setSyncStatus("Sigue en GitHub. Volvé a tocar Actualizar en unos minutos.");
 }
 
 async function reloadCatalogFromPublished() {
@@ -1528,9 +1642,8 @@ document.querySelector("#sync-btn").addEventListener("click", async () => {
   state.syncing = true;
   const syncBtn = document.querySelector("#sync-btn");
   if (syncBtn) syncBtn.disabled = true;
-  setSyncStatus("Descargando catálogo publicado…");
   try {
-    await reloadCatalogFromPublished();
+    await triggerRemoteSyncAndWait();
   } catch {
     setSyncStatus("No se pudo actualizar. Probá Ctrl+F5.");
   } finally {
