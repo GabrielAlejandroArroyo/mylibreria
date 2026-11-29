@@ -37,6 +37,17 @@ python scripts/verificar_supabase.py
 
 Debe responder `ok` y listar las tres tablas.
 
+## Migrar catálogo JSON (#34)
+
+Con Supabase arriba y **`SUPABASE_SERVICE_ROLE_KEY`** en `.env` (sale de `supabase status` en local):
+
+```powershell
+python scripts/migrar_catalogo_supabase.py --dry-run
+python scripts/migrar_catalogo_supabase.py
+```
+
+El script hace **upsert** por `id` (idempotente). Al terminar, `remote_non_error` debe coincidir con `expected_non_error` del `catalogo.json` (sin filas `estado: error`).
+
 ## Variables
 
 Ver `.env.example`. El **service role** solo va en `.env` local y en GitHub Secrets para sync (#36); nunca en el front ni en git.
