@@ -47,7 +47,10 @@ python sincronizar.py --publicar-web
 
 ## Pruebas
 
-- Pendiente milestone M2 de la épica #29 (`pytest`).
+```powershell
+.\.venv\Scripts\pytest
+```
+
 - Comprobación manual: http://127.0.0.1:8765/api/ping
 
 ## Variables
