@@ -24,6 +24,14 @@ def test_play_track_uses_html5_when_source_exists() -> None:
     assert match, "playTrack should clear embed mode when using audio element"
 
 
+def test_embed_pool_disabled_on_static_site() -> None:
+    source = APP_JS.read_text(encoding="utf-8")
+    assert re.search(
+        r"function shouldUseEmbedPool\(\)\s*\{[\s\S]*?return false",
+        source,
+    ), "static site should not warm hidden Suno iframes (double audio)"
+
+
 def test_timeupdate_uses_playback_elapsed() -> None:
     source = APP_JS.read_text(encoding="utf-8")
     assert "function syncHtml5UiFromAudio" in source

@@ -443,7 +443,8 @@ function embedWarmUrl(trackId) {
 }
 
 function shouldUseEmbedPool() {
-  return !state.localApi;
+  if (state.localApi) return false;
+  return false;
 }
 
 function embedLeadForTrack(track) {
@@ -615,6 +616,7 @@ function stopCurrentTrack() {
   state.karaokeActive = -1;
   const frame = embedFrame();
   if (frame) frame.removeAttribute("src");
+  clearEmbedPool();
   resetKaraokeVisuals();
 }
 
@@ -969,6 +971,9 @@ function playTrack(track, queue, options = {}) {
     state.usingEmbed = false;
     state.embedStarted = 0;
     state.audioLeadSec = 0;
+    clearEmbedPool();
+    const frame = embedFrame();
+    if (frame) frame.removeAttribute("src");
     audio.src = source;
     const started = audio.play();
     if (started?.catch) started.catch(() => playInPage(track));
@@ -1121,6 +1126,10 @@ document.querySelector("#ficha-seek").addEventListener("input", (event) => {
   document.querySelector("#seek").value = event.target.value;
   document.querySelector("#seek").dispatchEvent(new Event("input"));
 });
+document.querySelector("#ficha-seek").addEventListener("change", (event) => {
+  document.querySelector("#seek").value = event.target.value;
+  document.querySelector("#seek").dispatchEvent(new Event("change"));
+});
 
 document.querySelector("#play").addEventListener("click", () => {
   if (!currentTrack()) {
@@ -1132,8 +1141,12 @@ document.querySelector("#play").addEventListener("click", () => {
     paintPlayer();
     return;
   }
-  if (audio.paused) audio.play();
-  else audio.pause();
+  if (audio.paused) {
+    const started = audio.play();
+    if (started?.catch) started.catch(() => playInPage(currentTrack()));
+  } else {
+    audio.pause();
+  }
 });
 document.querySelector("#next").addEventListener("click", () => step(1));
 document.querySelector("#prev").addEventListener("click", () => {
