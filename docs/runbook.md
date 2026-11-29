@@ -5,7 +5,14 @@
 | Entorno | Qué sirve | Sync Suno |
 |---------|-----------|-----------|
 | Local `127.0.0.1:8765` | FastAPI + `web/` | Sí, vía API `/api/sincronizar` o `sincronizar.py` con `SUNO_COOKIE` en `.env` |
-| GitHub Pages | Solo `docs/` (estático) | No directo; el catálogo es el último commit publicado |
+| Vercel | `docs/` del build Actions | No directo; catálogo embebido en deploy |
+| GitHub Pages | `docs/` en `main` (transición) | No directo; ver [transicion-pages-vercel.md](infra/transicion-pages-vercel.md) |
+
+## Deploy Vercel (Actions)
+
+Workflow **Deploy** en cada push a `main`. Requiere secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; opcional `NEXT_PUBLIC_SUPABASE_*` para el build.
+
+Pasos iniciales: [infra/vercel-setup.md](infra/vercel-setup.md). Sin secrets, el job falla hasta configurarlos (esperado).
 
 ## GitHub Actions — workflow «Sincronizar Suno»
 

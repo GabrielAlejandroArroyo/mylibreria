@@ -2,7 +2,7 @@
 
 Reproductor web para tu biblioteca Suno: explorar temas, escuchar con embed o audio local, letras y karaoke. Uso personal.
 
-App publicada: https://gabrielalejandroarroyo.github.io/mylibreria/
+App publicada (Vercel): https://mylibreria.vercel.app — hasta el primer deploy con secrets, usá GitHub Pages: https://gabrielalejandroarroyo.github.io/mylibreria/
 
 ## Qué hace
 
@@ -71,10 +71,10 @@ Nunca commitees `.env`. El repositorio ignora `.env` y `.env.*` excepto `.env.ex
 
 ## Publicar
 
-- **GitHub Pages** publica la carpeta `docs/` desde la rama `main`.
-- El workflow [.github/workflows/sincronizar.yml](.github/workflows/sincronizar.yml) regenera el sitio en cada ejecución.
-- **Vercel (M5):** build estático sin FastAPI — `python scripts/preparar_build_vercel.py` (o `vercel.json`). Variables de build: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → `public-config.js`. Ver [ADR 0002](docs/adr/0002-front-estatico-vercel.md).
-- Detalle operativo (con/sin cookie, Pages vs local): [docs/runbook.md](docs/runbook.md).
+- **Vercel (producción):** cada push a `main` corre [.github/workflows/deploy.yml](.github/workflows/deploy.yml). Primera vez: [docs/infra/vercel-setup.md](docs/infra/vercel-setup.md).
+- **GitHub Pages (transición):** `docs/` en `main`; workflow [.github/workflows/sincronizar.yml](.github/workflows/sincronizar.yml). Ver [transición Pages → Vercel](docs/infra/transicion-pages-vercel.md).
+- Build estático: `python scripts/preparar_build_vercel.py` o `vercel.json`. Variables `NEXT_PUBLIC_SUPABASE_*` → `public-config.js` ([ADR 0002](docs/adr/0002-front-estatico-vercel.md)).
+- Operación (sync, secrets): [docs/runbook.md](docs/runbook.md).
 
 ## Método SWF
 
@@ -82,4 +82,4 @@ Este repo usa [SWF Asistente](https://github.com/GabrielAlejandroArroyo/swf-asis
 
 Stack: propio (FastAPI + JavaScript vanilla + scripts Python)
 Escala: prototipo
-Deploy: GitHub Pages (`docs/`)
+Deploy: Vercel (Actions) + GitHub Pages en transición

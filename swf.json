@@ -1,6 +1,7 @@
 {
   "tipo_de_repo": "una-persona",
   "escala": "prototipo",
-  "deploy": "github-pages",
-  "app_url": "https://gabrielalejandroarroyo.github.io/mylibreria/"
+  "deploy": "vercel",
+  "app_url": "https://mylibreria.vercel.app",
+  "pages_url": "https://gabrielalejandroarroyo.github.io/mylibreria/"
 }
