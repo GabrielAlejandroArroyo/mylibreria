@@ -55,6 +55,7 @@ Si no hay cambios en catálogo ni sitio, el paso Publicar no crea commit (compor
 | Pages desactualizada respecto a la cuenta | Configurar o renovar `SUNO_COOKIE` en Actions y disparar workflow |
 | Karaoke sin línea activa | Falta timing en `docs/karaoke_timings.json`; opcional regenerar con scripts de karaoke |
 | Letra desfasada del audio | Ver [karaoke-sync-audit.md](karaoke-sync-audit.md): en Vercel suele ser embed + lead fijo; en local suele ir con `audio.currentTime` |
+| Faltan timings en `karaoke_timings.json` | `python scripts/completar_karaoke_faltante.py` y luego `python generar_sitio.py` |
 
 ## SWF
 
