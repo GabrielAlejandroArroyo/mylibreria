@@ -3,6 +3,11 @@
   "buildCommand": "python scripts/preparar_build_vercel.py",
   "outputDirectory": "docs",
   "installCommand": "pip install -r requirements-vercel-build.txt",
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30
+    }
+  },
   "git": {
     "deploymentEnabled": false
   }

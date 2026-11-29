@@ -38,6 +38,18 @@ gh secret set VERCEL_PROJECT_ID --repo GabrielAlejandroArroyo/mylibreria
 
 ## 3. Variables en Vercel (producción)
 
+Para que **Actualizar biblioteca** sincronice Suno desde la web (sin cookie en el navegador):
+
+| Variable | Valor |
+|----------|--------|
+| `GITHUB_SYNC_DISPATCH_TOKEN` | PAT de GitHub con **Actions: read and write** en este repo |
+
+```powershell
+npx vercel env add GITHUB_SYNC_DISPATCH_TOKEN production --token <VERCEL_TOKEN>
+```
+
+GitHub Actions sigue necesitando **`SUNO_COOKIE`** para el sync real (ver `docs/runbook.md`).
+
 Si usás Supabase en la nube para el front:
 
 ```powershell
