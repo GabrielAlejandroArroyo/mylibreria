@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from catalog_tags import extract_tags
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent
@@ -19,54 +20,8 @@ PLAYABLE_DIR = ROOT / "playable"
 DOCS_AUDIO = ROOT / "docs" / "audio"
 STATE_PATH = ROOT / "sync_estado.json"
 
-STYLE_TAGS: tuple[tuple[str, str], ...] = (
-    ("cumbia", "Cumbia"),
-    ("reggaeton", "Reggaeton"),
-    ("turreo", "Turreo"),
-    ("rkt", "RKT"),
-    ("trap", "Trap"),
-    ("hip-hop", "Hip hop"),
-    ("hip hop", "Hip hop"),
-    ("rap", "Rap"),
-    ("rock", "Rock"),
-    ("punk", "Punk"),
-    ("metal", "Metal"),
-    ("pop", "Pop"),
-    ("indie", "Indie"),
-    ("jazz", "Jazz"),
-    ("blues", "Blues"),
-    ("folk", "Folk"),
-    ("country", "Country"),
-    ("electronic", "Electrónica"),
-    ("edm", "EDM"),
-    ("house", "House"),
-    ("techno", "Techno"),
-    ("disco", "Disco"),
-    ("funk", "Funk"),
-    ("soul", "Soul"),
-    ("r&b", "R&B"),
-    ("ballad", "Balada"),
-    ("tango", "Tango"),
-    ("salsa", "Salsa"),
-    ("bachata", "Bachata"),
-    ("lo-fi", "Lo-fi"),
-    ("lofi", "Lo-fi"),
-    ("ambient", "Ambient"),
-)
-
 _cache: dict[str, object] = {"mtime": -1.0, "tracks": []}
 _sync_lock = threading.Lock()
-
-
-def extract_tags(style: str) -> list[str]:
-    lowered = (style or "").lower()
-    found: list[str] = []
-    for needle, label in STYLE_TAGS:
-        if needle in lowered and label not in found:
-            found.append(label)
-        if len(found) == 3:
-            break
-    return found
 
 
 def tracks_from_raw_items(raw: list[dict], nuevos: set[str]) -> tuple[list[dict], dict[str, dict]]:

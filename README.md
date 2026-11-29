@@ -73,6 +73,7 @@ Nunca commitees `.env`. El repositorio ignora `.env` y `.env.*` excepto `.env.ex
 
 - **GitHub Pages** publica la carpeta `docs/` desde la rama `main`.
 - El workflow [.github/workflows/sincronizar.yml](.github/workflows/sincronizar.yml) regenera el sitio en cada ejecución.
+- **Vercel (M5):** build estático sin FastAPI — `python scripts/preparar_build_vercel.py` (o `vercel.json`). Variables de build: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → `public-config.js`. Ver [ADR 0002](docs/adr/0002-front-estatico-vercel.md).
 - Detalle operativo (con/sin cookie, Pages vs local): [docs/runbook.md](docs/runbook.md).
 
 ## Método SWF
