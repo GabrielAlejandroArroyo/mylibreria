@@ -1448,7 +1448,9 @@ async function triggerRemoteSyncAndWait() {
           await waitForPublishedCatalogRefresh(beforeMeta);
           return;
         }
-        setSyncStatus("La sync falló en GitHub. Revisá la pestaña Actions del repo.");
+        setSyncStatus(
+          status.user_message || "La sync falló en GitHub. Revisá la pestaña Actions del repo.",
+        );
         return;
       }
 
