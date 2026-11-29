@@ -45,6 +45,7 @@ const state = {
   warmVisibleTimer: 0,
   hoverWarmTimer: 0,
   karaokeRaf: 0,
+  karaokeScrollAt: 0,
   prefetching: new Set(),
 };
 
@@ -891,14 +892,27 @@ function updateKaraokeHighlight(elapsedSec) {
     const paint = node.querySelector(".karaoke-fill");
     if (paint) paint.style.setProperty("--fill", index === active && !waiting ? String(fill) : "0");
   });
-  if (state.karaokeActive !== active) {
-    state.karaokeActive = active;
-    const focus = document.querySelector("#ficha-lyrics .karaoke-line.is-active, #ficha-lyrics .karaoke-line.is-next");
-    const box = document.querySelector("#ficha-lyrics");
-    if (focus && box) {
-      const top = focus.offsetTop - box.clientHeight / 2 + focus.clientHeight / 2;
-      if (Math.abs(box.scrollTop - top) > 16) box.scrollTo({ top, behavior: "smooth" });
-    }
+  const lineChanged = state.karaokeActive !== active;
+  if (lineChanged) state.karaokeActive = active;
+  scrollKaraokeLyrics(lineChanged);
+}
+
+function scrollKaraokeLyrics(force) {
+  const now = Date.now();
+  if (!force && state.karaokeScrollAt && now - state.karaokeScrollAt < 400) return;
+  for (const box of document.querySelectorAll("#ficha-lyrics, #panel-body")) {
+    const focus =
+      box.querySelector(".karaoke-line.is-active")
+      || box.querySelector(".karaoke-line.is-next");
+    if (!focus) continue;
+    const boxRect = box.getBoundingClientRect();
+    const focusRect = focus.getBoundingClientRect();
+    const margin = Math.min(72, box.clientHeight * 0.22);
+    const clipped = focusRect.top < boxRect.top + margin || focusRect.bottom > boxRect.bottom - margin;
+    if (!force && !clipped) continue;
+    focus.scrollIntoView({ block: "center", behavior: force ? "smooth" : "auto", inline: "nearest" });
+    state.karaokeScrollAt = now;
+    break;
   }
 }
 

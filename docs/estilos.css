@@ -339,7 +339,14 @@ dialog textarea {
   padding: 8px 10px;
 }
 .panel-tabs button.is-active { color: #fff; border-bottom: 2px solid var(--green); }
-.panel-body { overflow: auto; padding: 16px 18px 24px; }
+.panel-body {
+  overflow: auto;
+  overflow-x: hidden;
+  padding: 16px 18px 24px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-block: 32px;
+}
 .lyrics { white-space: pre-wrap; line-height: 1.65; color: #e8e8e8; font-size: 15px; }
 .lyrics .section { color: var(--green); font-weight: 750; }
 .queue-item {
@@ -510,6 +517,10 @@ dialog textarea {
   caret-color: transparent;
   max-height: calc(100vh - 260px);
   overflow: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-block: 48px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -529,17 +540,22 @@ dialog textarea {
   transform: scale(0.99);
   transform-origin: left center;
   transition: color .18s ease, opacity .18s ease, transform .18s ease;
+  scroll-margin-block: 40px;
 }
-.karaoke-line.is-past { opacity: 0.28; color: #9a9a9a; }
-.karaoke-line.is-next { opacity: 1; color: #fff; }
+.karaoke-line.is-past { opacity: 0.32; color: #8a8a8a; }
+.karaoke-line.is-next { opacity: 0.92; color: #e8e8e8; }
 .karaoke-line.is-active {
   opacity: 1;
-  color: #8f8f8f;
-  font-weight: 650;
+  color: rgba(255, 255, 255, 0.38);
+  font-weight: 700;
   font-size: 28px;
-  transform: scale(1.02);
+  transform: scale(1.03);
+  letter-spacing: -0.02em;
 }
-.karaoke-text { position: relative; }
+.karaoke-text {
+  position: relative;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
 .karaoke-fill {
   position: absolute;
   left: 0;
@@ -550,6 +566,8 @@ dialog textarea {
   overflow: hidden;
   clip-path: inset(0 calc(100% - (var(--fill, 0) * 100%)) 0 0);
   pointer-events: none;
+  text-shadow: 0 0 18px rgba(30, 215, 96, 0.35);
+  filter: brightness(1.08);
 }
 .panel-body .karaoke-line.is-active { font-size: 18px; }
 .now { cursor: pointer; }
@@ -599,8 +617,25 @@ input[type="range"]::-webkit-slider-thumb {
   .main { overflow: visible; }
   .ficha-side h2 { font-size: 30px; }
   .ficha-grid { grid-template-columns: 1fr; }
-  .ficha-karaoke-pane { min-height: 360px; }
-  .ficha .lyrics, #ficha-lyrics { font-size: 18px; max-height: 48vh; }
-  .karaoke-now { font-size: 22px; }
-  .karaoke-line.is-active { font-size: 22px; }
+  .ficha-karaoke-pane {
+    min-height: min(56vh, 520px);
+    padding: 16px 14px 20px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .ficha .lyrics, #ficha-lyrics {
+    font-size: 19px;
+    line-height: 1.55;
+    max-height: min(52vh, 420px);
+    gap: 10px;
+  }
+  .karaoke-now {
+    font-size: 21px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 0 10px;
+    background: linear-gradient(180deg, rgba(12, 12, 12, 0.94) 70%, rgba(12, 12, 12, 0));
+  }
+  .karaoke-line.is-active { font-size: 23px; }
+  .karaoke-head { flex-wrap: wrap; }
 }
