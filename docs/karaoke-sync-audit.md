@@ -9,7 +9,7 @@ Fecha: 2026-11-29. Alcance: código en `web/app.js`, catálogo publicado en `doc
 | **Servidor local** | `http://127.0.0.1:8765` | `<audio>` vía `/api/audio/{id}` (archivos en `docs/audio/`) | `audio.currentTime` + offset manual | **Buena** si los timings del tema son correctos |
 | **Vercel / GitHub Pages** | `mylibreria.vercel.app` | iframe Suno (`suno.com/embed/...?autoplay=1`) | Reloj de pared: `Date.now()` − inicio − **lead** estimado | **Frágil**: no lee el audio del iframe; el lead fijo suele desfasar la letra |
 
-En el sitio publicado hoy **ningún tema** trae `audio_web` en `docs/temas.json` (0 de 616), así que **siempre** cae en el embed en Vercel.
+En el sitio publicado, si no hay `audio_web` local, el front intenta **`<audio>`** con la URL CloudFront del clip (`CLOUDFRONT_CLIP`) antes de recurrir al embed Suno (cambio #51). Si el clip no carga, cae al embed con reloj estimado.
 
 ## Hallazgos por criterio del #50
 
