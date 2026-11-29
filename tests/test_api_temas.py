@@ -20,7 +20,7 @@ def test_listar_temas_sin_archivo_catalogo(monkeypatch, tmp_path: Path) -> None:
     response = client.get("/api/temas")
 
     assert response.status_code == 200
-    assert response.json() == {"total": 0, "etiquetas": [], "temas": []}
+    assert response.json() == {"ok": True, "total": 0, "etiquetas": [], "temas": []}
 
 
 def test_listar_temas_catalogo_vacio(monkeypatch, tmp_path: Path) -> None:

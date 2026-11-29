@@ -207,15 +207,20 @@ def sincronizar(*, publicar_web: bool = False, limitar_nuevos: int = 0) -> dict:
     generar_sitio()
     actualizar_karaoke_ia(limitar=45)
     todos = [clip["id"] for clip in clips]
-    save_json(
-        STATE_PATH,
-        {
-            "conocidos": todos,
-            "nuevos": nuevos,
-            "ultima_sync": datetime.now(timezone.utc).isoformat(),
-            "total": len(clips),
-        },
-    )
+    sync_state = {
+        "conocidos": todos,
+        "nuevos": nuevos,
+        "ultima_sync": datetime.now(timezone.utc).isoformat(),
+        "total": len(clips),
+    }
+    save_json(STATE_PATH, sync_state)
+    supabase_ok = False
+    try:
+        from supabase_catalog import push_catalog_items_to_supabase
+
+        supabase_ok = push_catalog_items_to_supabase(rows, sync_state)
+    except Exception:
+        supabase_ok = False
     return {
         "total": len(clips),
         "nuevos": len(nuevos),
@@ -223,6 +228,7 @@ def sincronizar(*, publicar_web: bool = False, limitar_nuevos: int = 0) -> dict:
         "reproducibles": reproducibles,
         "publicados_web": publicados,
         "ids_nuevos": nuevos,
+        "supabase": supabase_ok,
     }
 
 
