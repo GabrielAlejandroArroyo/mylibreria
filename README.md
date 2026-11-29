@@ -55,6 +55,7 @@ python sincronizar.py --publicar-web
 .\.venv\Scripts\pytest
 ```
 
+- En cada PR a `main`, GitHub Actions corre el workflow **Tests** (`.github/workflows/tests.yml`).
 - Comprobación manual: http://127.0.0.1:8765/api/ping
 
 ## Variables
