@@ -48,6 +48,20 @@ python scripts/migrar_catalogo_supabase.py
 
 El script hace **upsert** por `id` (idempotente). Al terminar, `remote_non_error` debe coincidir con `expected_non_error` del `catalogo.json` (sin filas `estado: error`).
 
+## Leer catálogo desde la app (#35)
+
+En `.env`:
+
+```env
+CATALOG_SOURCE=supabase
+```
+
+Levantá Supabase, migrá si hace falta, y arrancá el servidor. `/api/temas` y `/temas.json` salen de la base. Si Supabase no responde, la UI muestra el mensaje de error (no pantalla vacía).
+
+## Sync escribe en Supabase (#36)
+
+Con `SUPABASE_SERVICE_ROLE_KEY`, cada `sincronizar.py` (local o Actions con cookie) hace upsert de `tracks` y `sync_meta`. Sin service role solo actualiza JSON como antes.
+
 ## Variables
 
 Ver `.env.example`. El **service role** solo va en `.env` local y en GitHub Secrets para sync (#36); nunca en el front ni en git.

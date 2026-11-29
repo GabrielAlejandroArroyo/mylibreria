@@ -1306,6 +1306,16 @@ async function reloadCatalogFromPublished() {
   const catalogUrl = `temas.json?t=${Date.now()}`;
   const response = await fetch(catalogUrl, { cache: "no-store" });
   const payload = await response.json();
+  if (payload.ok === false) {
+    state.tracks = [];
+    state.tags = [];
+    state.nuevos = [];
+    renderTags();
+    render();
+    paintPlayer();
+    setSyncStatus(payload.error || "No se pudo cargar el catálogo.");
+    return;
+  }
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
@@ -1391,6 +1401,16 @@ async function reloadCatalog() {
     : `temas.json?t=${Date.now()}`;
   const response = await fetch(catalogUrl, { cache: "no-store" });
   const payload = await response.json();
+  if (payload.ok === false) {
+    state.tracks = [];
+    state.tags = [];
+    state.nuevos = [];
+    renderTags();
+    render();
+    paintPlayer();
+    setSyncStatus(payload.error || "No se pudo cargar el catálogo.");
+    return;
+  }
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
