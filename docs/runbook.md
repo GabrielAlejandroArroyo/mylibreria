@@ -24,15 +24,26 @@ Pasos iniciales: [infra/vercel-setup.md](infra/vercel-setup.md). Sin secrets, el
 
 Repo → Settings → Secrets and variables → Actions → New repository secret → `SUNO_COOKIE`.
 
-**Desde Windows (recomendado):** copiá `__client` en suno.com, ponelo en `.env` como `SUNO_COOKIE=__client=...` (gitignored) y corré:
+**Desde Windows (recomendado):** conexión automática con Chrome/Edge y perfil dedicado en `%LOCALAPPDATA%\mylibreria\suno-profile` (fuera del repo). Iniciás sesión en suno.com con Gmail **una vez**; el sistema lee `__client` por CDP local, guarda `.env` (gitignored) y puede subir el secret.
 
 ```powershell
+.\scripts\actualizar.ps1
+```
+
+Un solo comando: renueva cookie si venció, sube `SUNO_COOKIE` a GitHub y corre `sincronizar.py --publicar-web`.
+
+Alternativas:
+
+```powershell
+python scripts/capturar_cookie_suno.py --subir-github
 .\scripts\push_suno_cookie_to_github.ps1
 ```
 
-El script sube el secret sin imprimir la cookie y listás los nombres con `gh secret list`.
+En la UI local (`http://127.0.0.1:8765`): **Conectar automáticamente con Suno** (`POST /api/sesion/auto`). Manual: F12 → `__client` → pegar en el diálogo de sesión.
 
-La cookie caduca: si el log dice *cookie expiró*, repetí el script con cookie nueva y volvé a disparar **Sincronizar Suno** (web, Actions o `POST /api/sync-trigger` en Vercel).
+Los scripts **no imprimen** la cookie. En CI no se abre ningún navegador (`captura automática deshabilitada en CI`).
+
+La cookie caduca: si el log dice *cookie expiró*, repetí el script con cookie nueva y volvé a disparar **Sincronizar Suno** (web, Actions o `POST /api/sync-trigger` en Vercel). El script **valida la sesión** con Clerk antes de subir; en CI corre `scripts/validar_suno_cookie.py` antes de `sincronizar.py`.
 
 ### Verificar sync exitoso
 
@@ -60,8 +71,9 @@ Sin `GITHUB_SYNC_DISPATCH_TOKEN`, el botón vuelve al comportamiento anterior: s
 
 ## Qué ve el usuario en local
 
-- Sync requiere servidor en el puerto **8765** y `SUNO_COOKIE` en `.env`.
-- Si falta cookie, `sincronizar.py` termina con error explícito (`Falta SUNO_COOKIE`).
+- Sync requiere servidor en el puerto **8765**.
+- Con `sincronizar.py` en terminal interactiva, `--auto-cookie` está activo: renueva cookie antes de fallar.
+- Sin cookie y sin auto-capture (CI o `--no-auto-cookie`), error explícito `Falta SUNO_COOKIE`.
 
 ## Fallos frecuentes
 
@@ -69,7 +81,7 @@ Sin `GITHUB_SYNC_DISPATCH_TOKEN`, el botón vuelve al comportamiento anterior: s
 |---------|--------|
 | Sync local falla al instante | Revisar `.env` y renovar cookie Suno |
 | Pages desactualizada respecto a la cuenta | Renovar `SUNO_COOKIE` (`push_suno_cookie_to_github.ps1`) y disparar workflow |
-| Actions: *cookie expiró o no hay sesión* | Cookie vieja en el secret → suno.com → `.env` → `push_suno_cookie_to_github.ps1` |
+| Actions: *cookie expiró o no hay sesión* | En tu PC: `.\scripts\actualizar.ps1` o `push_suno_cookie_to_github.ps1`; luego re-disparar el workflow |
 | Karaoke sin línea activa | Falta timing en `docs/karaoke_timings.json`; opcional regenerar con scripts de karaoke |
 | Letra desfasada del audio | Ver [karaoke-sync-audit.md](karaoke-sync-audit.md): en Vercel suele ser embed + lead fijo; en local suele ir con `audio.currentTime` |
 | Faltan timings en `karaoke_timings.json` | `python scripts/completar_karaoke_faltante.py` y luego `python generar_sitio.py` |

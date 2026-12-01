@@ -201,6 +201,10 @@ app.add_middleware(
 )
 
 
+class SesionAutoIn(BaseModel):
+    subir_github: bool = True
+
+
 class SesionIn(BaseModel):
     cookie: str = Field(min_length=20)
 
@@ -313,13 +317,31 @@ def guardar_sesion(payload: SesionIn) -> dict:
     return {"ok": True, **info}
 
 
+@app.post("/api/sesion/auto")
+def sesion_auto(payload: SesionAutoIn | None = None) -> dict:
+    from suno_cliente import SunoSesion, asegurar_sesion_local, load_env
+
+    body = payload or SesionAutoIn()
+    try:
+        asegurar_sesion_local(subir_github=body.subir_github, timeout=360.0)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    cookie = load_env().get("SUNO_COOKIE", "")
+    sesion = SunoSesion(cookie)
+    info = sesion.conectar()
+    return {"ok": True, "source": "auto", **info}
+
+
 @app.post("/api/sincronizar")
 def sincronizar_ahora() -> dict:
     from sincronizar import sincronizar
+    from suno_cliente import asegurar_sesion_local, cookie_sesion_valida
 
     if not _sync_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="Ya hay una sincronización en curso")
     try:
+        if not cookie_sesion_valida():
+            asegurar_sesion_local(subir_github=True, timeout=360.0)
         resultado = sincronizar(publicar_web=True)
         invalidate_cache()
         resultado["ok"] = True

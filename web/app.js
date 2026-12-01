@@ -1611,6 +1611,34 @@ document.querySelector("#session-btn").addEventListener("click", () => {
 document.querySelector("#cancel-session").addEventListener("click", () => {
   document.querySelector("#session-dialog").close();
 });
+document.querySelector("#session-auto-btn").addEventListener("click", async () => {
+  if (!state.localApi && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+    setSyncStatus("La conexión a Suno se hace en http://127.0.0.1:8765");
+    return;
+  }
+  const autoBtn = document.querySelector("#session-auto-btn");
+  if (autoBtn) autoBtn.disabled = true;
+  setSyncStatus("Abrí Chrome en suno.com si hace falta; iniciá sesión con Gmail…");
+  try {
+    const response = await fetch(`${state.localApi}/api/sesion/auto`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subir_github: true }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setSyncStatus(body.detail || "No se pudo capturar la cookie");
+      return;
+    }
+    document.querySelector("#session-dialog").close();
+    state.tieneSesion = true;
+    setSyncControls();
+    setSyncStatus("Sesión conectada. Sincronizando tu biblioteca…");
+    syncSunoLibrary();
+  } finally {
+    if (autoBtn) autoBtn.disabled = false;
+  }
+});
 document.querySelector("#session-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.localApi && !["localhost", "127.0.0.1"].includes(location.hostname)) {
@@ -1618,6 +1646,10 @@ document.querySelector("#session-form").addEventListener("submit", async (event)
     return;
   }
   const cookie = document.querySelector("#cookie-input").value.trim();
+  if (!cookie) {
+    setSyncStatus("Pegá la cookie __client o usá «Conectar automáticamente con Suno».");
+    return;
+  }
   setSyncStatus("Guardando sesión…");
   const response = await fetch(`${state.localApi}/api/sesion`, {
     method: "POST",

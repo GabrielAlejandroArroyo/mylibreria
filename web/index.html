@@ -171,10 +171,11 @@
   <dialog id="session-dialog">
     <form id="session-form" method="dialog">
       <h2>Conectar tu cuenta de Suno</h2>
-      <p>En suno.com, F12 → Application → Cookies → copiá el valor de <code>__client</code> y pegalo acá. Se guarda solo en tu PC.</p>
-      <textarea id="cookie-input" rows="4" placeholder="__client=eyJ..." required></textarea>
+      <p>Podés conectar solo con Gmail en Suno (recomendado) o pegar <code>__client</code> a mano. Todo queda en tu PC.</p>
+      <textarea id="cookie-input" rows="4" placeholder="__client=eyJ... (opcional si usás conexión automática)"></textarea>
       <div class="row-actions">
-        <button type="submit" class="btn-green">Guardar y sincronizar</button>
+        <button type="button" id="session-auto-btn" class="btn-green">Conectar automáticamente con Suno</button>
+        <button type="submit" class="btn-ghost">Guardar cookie y sincronizar</button>
         <button type="button" id="cancel-session" class="btn-ghost">Cancelar</button>
       </div>
     </form>

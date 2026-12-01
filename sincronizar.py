@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -232,16 +233,39 @@ def sincronizar(*, publicar_web: bool = False, limitar_nuevos: int = 0) -> dict:
     }
 
 
+def _auto_cookie_default() -> bool:
+    import os
+    import sys
+
+    if os.environ.get("CI", "").lower() in {"1", "true", "yes"} or os.environ.get("GITHUB_ACTIONS"):
+        return False
+    return sys.stdin.isatty()
+
+
 def main() -> None:
     import sys
 
     parser = argparse.ArgumentParser(description="Sincroniza tu biblioteca de Suno")
     parser.add_argument("--publicar-web", action="store_true", help="Copia audios nuevos chicos a docs/audio")
     parser.add_argument("--limitar", type=int, default=0, help="Procesa como máximo N temas")
+    parser.add_argument(
+        "--auto-cookie",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Renueva cookie con Chrome/Edge en PC local si expiró",
+    )
     args = parser.parse_args()
-    from suno_cliente import load_env
+    from suno_cliente import asegurar_sesion_local, cookie_sesion_valida, load_env
 
-    if not load_env().get("SUNO_COOKIE"):
+    auto_cookie = args.auto_cookie if args.auto_cookie is not None else _auto_cookie_default()
+    subir_github = os.environ.get("SUNO_SUBIR_GITHUB", "1").strip() not in {"0", "false", "no"}
+    if auto_cookie and not cookie_sesion_valida():
+        try:
+            asegurar_sesion_local(subir_github=subir_github)
+        except RuntimeError as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+            sys.exit(1)
+    elif not load_env().get("SUNO_COOKIE"):
         print(json.dumps({"ok": False, "error": "Falta SUNO_COOKIE"}, ensure_ascii=False))
         sys.exit(1)
     try:
