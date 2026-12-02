@@ -55,6 +55,9 @@ def normalize_cookie(raw: str) -> str:
     token = sanitize_cookie_raw(raw)
     if not token:
         return ""
+    if ";" in token and "__client=" in token:
+        parts = [part.strip() for part in token.split(";") if part.strip() and "=" in part]
+        return "; ".join(parts)
     if "__client=" in token:
         for part in token.split(";"):
             piece = part.strip()
@@ -98,7 +101,10 @@ class SunoSesion:
             "Cookie": self.cookie,
             "Origin": "https://suno.com",
             "Referer": "https://suno.com/",
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
         }
 
     def conectar(self) -> dict[str, str]:
@@ -140,7 +146,10 @@ class SunoSesion:
             "Content-Type": "application/json",
             "Origin": "https://suno.com",
             "Referer": "https://suno.com/",
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
         }
 
     def listar_biblioteca(self) -> list[dict]:

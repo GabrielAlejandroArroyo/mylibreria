@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from cdp_browser import read_client_cookie_from_browser  # noqa: E402
+from cdp_browser import poll_suno_cookie_session  # noqa: E402
 from suno_cliente import SunoSesion, load_env, normalize_cookie, save_cookie  # noqa: E402
 
 REPO = "GabrielAlejandroArroyo/mylibreria"
@@ -61,20 +62,51 @@ def capture_and_save(
             payload["github"] = True
         return payload
 
-    cookie = read_client_cookie_from_browser(headless=headless, timeout=timeout)
-    if not cookie and headless:
-        cookie = read_client_cookie_from_browser(headless=False, timeout=max(timeout, 300.0))
+    use_headless = headless
+    last_wait = 0.0
+
+    def remind_login() -> None:
+        nonlocal last_wait
+        if use_headless:
+            return
+        now = time.time()
+        if now - last_wait < 20.0:
+            return
+        last_wait = now
+        print(
+            "No cierres la ventana del navegador. Completá Gmail en Suno; "
+            "el script espera sin recargar la página.",
+            file=sys.stderr,
+            flush=True,
+        )
+
+    def validate_raw(raw: str) -> bool:
+        return cookie_is_valid(normalize_cookie(raw))
+
+    cookie = poll_suno_cookie_session(
+        headless=use_headless,
+        timeout=timeout,
+        validate=validate_raw,
+        on_wait=remind_login,
+    )
+    if not cookie and use_headless:
+        cookie = poll_suno_cookie_session(
+            headless=False,
+            timeout=max(timeout, 300.0),
+            validate=validate_raw,
+            on_wait=remind_login,
+        )
 
     if not cookie:
         return {
             "ok": False,
-            "error": "No se obtuvo __client. Iniciá sesión en la ventana de suno.com (Gmail) y repetí.",
+            "error": (
+                "No hubo sesión válida a tiempo. Abrí Suno en la ventana dedicada, "
+                "logueate con Gmail y volvé a correr actualizar.ps1 sin cerrar Chrome."
+            ),
         }
 
     normalized = normalize_cookie(cookie)
-    if not cookie_is_valid(normalized):
-        return {"ok": False, "error": "La cookie capturada no abre sesión en Clerk. Reintentá con login en suno.com."}
-
     save_cookie(normalized)
     payload = {"ok": True, "source": "browser", "renewed": True}
     if subir_github:

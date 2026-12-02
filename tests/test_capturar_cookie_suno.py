@@ -45,6 +45,23 @@ def test_extract_client_cookie_auth_suno():
     assert cdp.extract_client_cookie(cookies) == "__client=tok"
 
 
+def test_should_open_signin_respects_google_oauth():
+    cdp = _load_cdp()
+    assert cdp._should_open_signin("https://accounts.google.com/o/oauth2/...") is False
+    assert cdp._should_open_signin("about:blank") is True
+    assert cdp._should_open_signin("https://suno.com/create") is False
+
+
+def test_extract_client_cookie_prefers_auth_and_joins_session():
+    cdp = _load_cdp()
+    cookies = [
+        {"name": "__client", "domain": ".suno.com", "value": "short"},
+        {"name": "__client", "domain": "auth.suno.com", "value": "eyJlonger"},
+        {"name": "__session", "domain": ".suno.com", "value": "sess"},
+    ]
+    assert cdp.extract_client_cookie(cookies) == "__client=eyJlonger; __session=sess"
+
+
 def test_capture_disabled_in_ci(monkeypatch):
     capturar = _load_capturar()
     monkeypatch.setenv("CI", "true")

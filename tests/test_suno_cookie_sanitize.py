@@ -14,3 +14,8 @@ def test_sanitize_jwt_only():
 def test_sanitize_strips_quotes_and_newlines():
     raw = '"__client=eyJx"\n'
     assert normalize_cookie(raw) == "__client=eyJx"
+
+
+def test_normalize_keeps_full_clerk_cookie_header():
+    raw = "__client=eyJa; __session=sess; __client_uat=uat"
+    assert normalize_cookie(raw) == raw
