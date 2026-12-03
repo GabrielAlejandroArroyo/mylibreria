@@ -6,6 +6,8 @@ const panel = document.querySelector("#panel");
 const panelBody = document.querySelector("#panel-body");
 const shell = document.querySelector(".shell");
 
+const NUEVOS_DIAS = 15;
+
 const state = {
   tracks: [],
   tags: [],
@@ -35,6 +37,7 @@ const state = {
   seeking: false,
   localApi: "",
   nuevos: [],
+  nuevosDias: NUEVOS_DIAS,
   syncing: false,
   tieneSesion: false,
   embedTimer: 0,
@@ -116,11 +119,29 @@ function matchesQuery(track, query) {
   return query.split(/\s+/).every((word) => haystack.includes(word));
 }
 
+function nuevosDiasVentana() {
+  const fromPayload = Number(state.nuevosDias);
+  return Number.isFinite(fromPayload) && fromPayload > 0 ? fromPayload : NUEVOS_DIAS;
+}
+
+function isRecentCreated(iso) {
+  if (!iso) return false;
+  const created = new Date(iso);
+  if (Number.isNaN(created.getTime())) return false;
+  const ageMs = Date.now() - created.getTime();
+  if (ageMs < 0) return false;
+  return ageMs <= nuevosDiasVentana() * 86400000;
+}
+
+function trackIsNuevo(track) {
+  return Boolean(track.nuevo) || state.nuevos.includes(track.id) || isRecentCreated(track.creado);
+}
+
 function visibleTracks() {
   const query = state.query.trim().toLowerCase();
   return state.tracks.filter((track) => {
     if (state.view === "gustos" && !state.likes.has(track.id)) return false;
-    if (state.view === "nuevos" && !track.nuevo && !state.nuevos.includes(track.id)) return false;
+    if (state.view === "nuevos" && !trackIsNuevo(track)) return false;
     if (state.tag && !track.etiquetas.includes(state.tag)) return false;
     return matchesQuery(track, query);
   });
@@ -311,7 +332,7 @@ function renderHome() {
     ${hero}
     ${rowStrip("Escuchados hace un rato", recent)}
     ${rowStrip("Los más reproducidos en Suno", popular)}
-    ${rowStrip("Recién llegados de Suno", state.tracks.filter((track) => track.nuevo), "nuevos")}
+    ${rowStrip("Últimos ${nuevosDiasVentana()} días en Suno", state.tracks.filter((track) => trackIsNuevo(track)), "nuevos")}
     ${rowStrip("Tus me gusta", liked, "gustos")}
     ${rowStrip("Últimos temas", state.tracks.slice(0, 14), "biblioteca")}`;
 }
@@ -334,7 +355,15 @@ function render() {
     viewEl.innerHTML = `<div class="empty">Todavía no marcaste ningún tema. Tocá ♡ en una tarjeta o en la ficha para guardarlo acá.</div>`;
     return;
   }
-  const title = state.tag || (state.view === "gustos" ? "Me gusta" : state.view === "nuevos" ? "Temas nuevos" : state.query ? `Resultados de “${state.query}”` : "Tu biblioteca");
+  const title =
+    state.tag ||
+    (state.view === "gustos"
+      ? "Me gusta"
+      : state.view === "nuevos"
+        ? `Temas nuevos (últimos ${nuevosDiasVentana()} días)`
+        : state.query
+          ? `Resultados de “${state.query}”`
+          : "Tu biblioteca");
   if (state.view === "buscar" || state.tag) {
     viewEl.innerHTML = `
       <div class="section-head"><h2>${escapeHtml(title)}</h2><span class="muted">${tracks.length} temas</span></div>
@@ -1359,7 +1388,7 @@ async function uploadCookieToGithub(cookieRaw) {
 }
 
 function countNuevosTracks() {
-  return state.tracks.filter((track) => track.nuevo || state.nuevos.includes(track.id)).length;
+  return state.tracks.filter((track) => trackIsNuevo(track)).length;
 }
 
 function updateNuevosBadge() {
@@ -1557,6 +1586,7 @@ async function reloadCatalogFromPublished() {
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
+  if (payload.nuevos_dias) state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
   await loadKaraokeTimings();
   seedLikesFromCatalog();
   renderTags();
@@ -1601,8 +1631,9 @@ async function syncSunoLibrary() {
       const detail = String(payload.detail || payload.error || "");
       if (detail.includes("SUNO_COOKIE") || detail.includes("cookie")) {
         setSyncStatus("Falta conectar Suno: pegá la cookie y volvé a Actualizar.");
-        configureSessionDialog();
-        document.querySelector("#session-dialog")?.showModal();
+        void configureSessionDialog().then(() => {
+          document.querySelector("#session-dialog")?.showModal();
+        });
       } else {
         setSyncStatus(detail || "Falló la sincronización");
       }
@@ -1659,6 +1690,7 @@ async function reloadCatalog() {
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
+  if (payload.nuevos_dias) state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
   await loadKaraokeTimings();
   seedLikesFromCatalog();
   renderTags();
@@ -1834,7 +1866,7 @@ document.querySelector("#sync-btn")?.addEventListener("click", async () => {
 });
 
 async function boot() {
-  configureSessionDialog();
+  await configureSessionDialog();
   paintKaraokeOffset();
   const savedVolume = Number(localStorage.getItem("suno-volume"));
   if (Number.isFinite(savedVolume)) {

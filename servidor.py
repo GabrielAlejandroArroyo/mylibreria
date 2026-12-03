@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from catalog_nuevos import NUEVOS_RECENT_DAYS, es_tema_reciente
 from catalog_tags import extract_tags
 from pydantic import BaseModel, Field
 
@@ -49,7 +50,7 @@ def tracks_from_raw_items(raw: list[dict], nuevos: set[str]) -> tuple[list[dict]
                 "portada": item.get("portada") or "",
                 "url_suno": item.get("url_suno") or "",
                 "modelo": item.get("version_modelo") or item.get("modelo") or "",
-                "nuevo": clip_id in nuevos,
+                "nuevo": clip_id in nuevos or es_tema_reciente(item.get("creado") or ""),
             }
         )
     tracks.sort(key=lambda track: track["creado"], reverse=True)
@@ -239,11 +240,9 @@ def _catalog_payload_for_web() -> dict:
         meta = _cache.get("sync_meta")
         if isinstance(meta, dict):
             ultima = meta.get("ultima_sync") or ""
-            nuevos = list(meta.get("nuevos") or nuevos)
     else:
         state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.is_file() else {}
         ultima = state.get("ultima_sync") or ""
-        nuevos = list(state.get("nuevos") or nuevos)
     return {
         "ok": True,
         "total": len(tracks),
@@ -251,6 +250,7 @@ def _catalog_payload_for_web() -> dict:
         "temas": tracks,
         "ultima_sync": ultima,
         "nuevos": nuevos,
+        "nuevos_dias": NUEVOS_RECENT_DAYS,
         "catalog_source": catalog_source(),
     }
 

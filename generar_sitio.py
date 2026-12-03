@@ -7,6 +7,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+from catalog_nuevos import NUEVOS_RECENT_DAYS, es_tema_reciente
 from catalog_tags import extract_tags
 
 ROOT = Path(__file__).resolve().parent
@@ -49,10 +50,11 @@ def build_tracks() -> dict:
                 "modelo": item.get("version_modelo") or item.get("modelo") or "",
                 "letra": item.get("letra") or "",
                 "audio_web": web_audio,
-                "nuevo": clip_id in nuevos,
+                "nuevo": clip_id in nuevos or es_tema_reciente(item.get("creado") or ""),
             }
         )
     tracks.sort(key=lambda track: track["creado"], reverse=True)
+    nuevos_ids = [track["id"] for track in tracks if track["nuevo"]]
     labels: list[str] = []
     for track in tracks:
         for label in track["etiquetas"]:
@@ -63,7 +65,8 @@ def build_tracks() -> dict:
         "etiquetas": labels,
         "temas": tracks,
         "ultima_sync": state.get("ultima_sync") or datetime.now(timezone.utc).isoformat(),
-        "nuevos": list(nuevos),
+        "nuevos": nuevos_ids,
+        "nuevos_dias": NUEVOS_RECENT_DAYS,
     }
 
 
