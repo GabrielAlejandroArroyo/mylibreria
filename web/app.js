@@ -1298,13 +1298,31 @@ function isPublishedWeb() {
   return !state.localApi && !isLocalHost();
 }
 
-function configureSessionDialog() {
+async function loadSunoRemoteConfig() {
+  if (!isPublishedWeb()) return { pin_required: false, dispatch_configured: true };
+  try {
+    const response = await fetch("/api/suno-config");
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) {
+      return { pin_required: false, dispatch_configured: false };
+    }
+    return {
+      pin_required: Boolean(body.pin_required),
+      dispatch_configured: Boolean(body.dispatch_configured),
+    };
+  } catch {
+    return { pin_required: false, dispatch_configured: true };
+  }
+}
+
+async function configureSessionDialog() {
   const remote = isPublishedWeb();
   const helpRemote = document.querySelector("#session-help-remote");
   const helpLocal = document.querySelector("#session-help-local");
   const submitBtn = document.querySelector("#session-submit-btn");
   const autoBtn = document.querySelector("#session-auto-btn");
   const saveLocalBtn = document.querySelector("#session-save-local-btn");
+  const pinEl = document.querySelector("#upload-pin");
   if (helpRemote) helpRemote.hidden = !remote;
   if (helpLocal) helpLocal.hidden = remote;
   if (submitBtn) {
@@ -1313,6 +1331,17 @@ function configureSessionDialog() {
   }
   if (autoBtn) autoBtn.hidden = remote;
   if (saveLocalBtn) saveLocalBtn.hidden = remote;
+  if (remote) {
+    const config = await loadSunoRemoteConfig();
+    if (pinEl) pinEl.hidden = !config.pin_required;
+    if (!config.dispatch_configured) {
+      setSyncStatus(
+        "Falta GITHUB_SYNC_DISPATCH_TOKEN en Vercel (PAT con actions:write y secrets:write).",
+      );
+    }
+  } else if (pinEl) {
+    pinEl.hidden = true;
+  }
 }
 
 async function uploadCookieToGithub(cookieRaw) {
@@ -1555,8 +1584,9 @@ async function syncSunoLibrary() {
   }
   if (!state.tieneSesion) {
     setSyncStatus("Primero conectá tu cuenta Suno.");
-    configureSessionDialog();
-    document.querySelector("#session-dialog")?.showModal();
+    void configureSessionDialog().then(() => {
+      document.querySelector("#session-dialog")?.showModal();
+    });
     return;
   }
   const syncBtn = document.querySelector("#sync-btn");
@@ -1571,8 +1601,9 @@ async function syncSunoLibrary() {
       const detail = String(payload.detail || payload.error || "");
       if (detail.includes("SUNO_COOKIE") || detail.includes("cookie")) {
         setSyncStatus("Falta conectar Suno: pegá la cookie y volvé a Actualizar.");
-        configureSessionDialog();
-        document.querySelector("#session-dialog")?.showModal();
+        void configureSessionDialog().then(() => {
+          document.querySelector("#session-dialog")?.showModal();
+        });
       } else {
         setSyncStatus(detail || "Falló la sincronización");
       }
@@ -1650,8 +1681,8 @@ document.querySelector("#ficha-suno-link")?.addEventListener("click", async () =
   }
 });
 
-document.querySelector("#session-btn")?.addEventListener("click", () => {
-  configureSessionDialog();
+document.querySelector("#session-btn")?.addEventListener("click", async () => {
+  await configureSessionDialog();
   document.querySelector("#session-dialog")?.showModal();
 });
 document.querySelector("#cancel-session")?.addEventListener("click", () => {
@@ -1684,6 +1715,27 @@ async function saveRemoteSunoSession(cookie) {
   if (!response.ok) {
     if (response.status === 404) {
       setSyncStatus("Falta desplegar /api/suno-cookie. Usá push_suno_cookie_to_github.ps1 desde tu PC.");
+      return false;
+    }
+    if (body.error === "upload_not_configured" || body.error === "sync_not_configured") {
+      setSyncStatus(
+        "En Vercel → Environment Variables: agregá GITHUB_SYNC_DISPATCH_TOKEN (PAT con actions:write y secrets:write).",
+      );
+      return false;
+    }
+    if (body.error === "github_forbidden") {
+      setSyncStatus(
+        "El PAT en GITHUB_SYNC_DISPATCH_TOKEN no puede escribir secrets. Editá el token en GitHub y actualizá la variable en Vercel.",
+      );
+      return false;
+    }
+    if (body.error === "upload_pin_required") {
+      const pinEl = document.querySelector("#upload-pin");
+      if (pinEl) {
+        pinEl.hidden = false;
+        pinEl.focus();
+      }
+      setSyncStatus("Ingresá la clave de subida (SUNO_COOKIE_UPLOAD_PIN en Vercel).");
       return false;
     }
     setSyncStatus(body.detail || body.error || "No se pudo subir la sesión.");
@@ -1783,7 +1835,7 @@ document.querySelector("#sync-btn")?.addEventListener("click", async () => {
 });
 
 async function boot() {
-  configureSessionDialog();
+  await configureSessionDialog();
   paintKaraokeOffset();
   const savedVolume = Number(localStorage.getItem("suno-volume"));
   if (Number.isFinite(savedVolume)) {
