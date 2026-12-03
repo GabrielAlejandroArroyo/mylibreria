@@ -9,6 +9,10 @@ on:
         description: "Solo regenerar sitio y publicar (sin llamar a sincronizar.py)"
         type: boolean
         default: false
+      nuevos_dias:
+        description: "Días para marcar temas como nuevos en el catálogo publicado"
+        type: string
+        default: "15"
   push:
     branches: [main]
     paths:
@@ -16,6 +20,8 @@ on:
       - "catalogo.json"
       - "karaoke_timings.json"
       - "generar_sitio.py"
+      - "preferencias.json"
+      - "catalog_nuevos.py"
 
 permissions:
   contents: write
@@ -31,7 +37,27 @@ jobs:
           python-version: "3.12"
       - name: Instalar
         run: python -m pip install -r requirements.txt
+      - name: Resolver días nuevos
+        id: nuevos_dias
+        shell: pwsh
+        env:
+          INPUT_NUEVOS_DIAS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.nuevos_dias || '' }}
+        run: |
+          $dias = 15
+          $raw = $env:INPUT_NUEVOS_DIAS
+          if ($raw -and $raw -match '^\d+$') {
+            $dias = [int]$raw
+          } elseif (Test-Path preferencias.json) {
+            $p = Get-Content preferencias.json -Raw | ConvertFrom-Json
+            if ($null -ne $p.nuevos_dias) { $dias = [int]$p.nuevos_dias }
+          }
+          if ($dias -lt 1) { $dias = 1 }
+          if ($dias -gt 365) { $dias = 365 }
+          "NUEVOS_DIAS=$dias" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "dias=$dias" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - name: Regenerar sitio
+        env:
+          NUEVOS_DIAS: ${{ env.NUEVOS_DIAS }}
         run: python generar_sitio.py
       - name: Comprobar sesión Suno
         id: suno
@@ -60,16 +86,23 @@ jobs:
         env:
           SUNO_COOKIE: ${{ secrets.SUNO_COOKIE }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NUEVOS_DIAS: ${{ env.NUEVOS_DIAS }}
         run: python sincronizar.py --publicar-web
       - name: Validar sync_estado tras sync
         if: steps.suno.outputs.has_cookie == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_sync == true)
         run: python scripts/validar_sync_estado.py
       - name: Publicar
         shell: pwsh
+        env:
+          NUEVOS_DIAS: ${{ env.NUEVOS_DIAS }}
         run: |
           git config user.name "suno-sync"
           git config user.email "suno-sync@users.noreply.github.com"
-          git add docs web/temas.json
+          $dias = [int]$env:NUEVOS_DIAS
+          if ($dias -lt 1) { $dias = 15 }
+          if ($dias -gt 365) { $dias = 365 }
+          @{ nuevos_dias = $dias } | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM preferencias.json
+          git add docs web/temas.json preferencias.json
           foreach ($file in @("catalogo.json", "catalogo.csv", "suno_library.json", "sync_estado.json", "karaoke_timings.json")) {
             if (Test-Path $file) { git add $file }
           }

@@ -7,6 +7,7 @@ const panelBody = document.querySelector("#panel-body");
 const shell = document.querySelector(".shell");
 
 const NUEVOS_DIAS = 15;
+const LS_NUEVOS_DIAS = "ml-nuevos-dias";
 
 const state = {
   tracks: [],
@@ -119,7 +120,29 @@ function matchesQuery(track, query) {
   return query.split(/\s+/).every((word) => haystack.includes(word));
 }
 
+function clampNuevosDias(n) {
+  if (!Number.isFinite(n)) return NUEVOS_DIAS;
+  return Math.min(365, Math.max(1, Math.round(n)));
+}
+
+function loadNuevosDiasFromStorage() {
+  const raw = localStorage.getItem(LS_NUEVOS_DIAS);
+  if (raw === null || raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  return clampNuevosDias(n);
+}
+
+function saveNuevosDiasToStorage(n) {
+  const v = clampNuevosDias(n);
+  localStorage.setItem(LS_NUEVOS_DIAS, String(v));
+  state.nuevosDias = v;
+  return v;
+}
+
 function nuevosDiasVentana() {
+  const local = loadNuevosDiasFromStorage();
+  if (local !== null) return local;
   const fromPayload = Number(state.nuevosDias);
   return Number.isFinite(fromPayload) && fromPayload > 0 ? fromPayload : NUEVOS_DIAS;
 }
@@ -134,7 +157,8 @@ function isRecentCreated(iso) {
 }
 
 function trackIsNuevo(track) {
-  return Boolean(track.nuevo) || state.nuevos.includes(track.id) || isRecentCreated(track.creado);
+  if (state.nuevos.includes(track.id)) return true;
+  return isRecentCreated(track.creado);
 }
 
 function visibleTracks() {
@@ -245,7 +269,7 @@ function card(track) {
       <div class="card-cover" style="${coverStyle(track)}"></div>
       <button class="card-like ${liked ? "is-on" : ""}" data-like="${track.id}" aria-label="Me gusta" aria-pressed="${liked}">${liked ? "♥" : "♡"}</button>
       <button class="play-fab" data-play="${track.id}" aria-label="Reproducir">${playing ? PAUSE : PLAY}</button>
-      <h3>${escapeHtml(track.titulo)}${track.nuevo ? '<span class="badge-new">NUEVO</span>' : ""}</h3>
+      <h3>${escapeHtml(track.titulo)}${trackIsNuevo(track) ? '<span class="badge-new">NUEVO</span>' : ""}</h3>
       <p>${escapeHtml(track.etiquetas.slice(0, 2).join(" · ") || track.autor)}</p>
     </article>`;
 }
@@ -268,7 +292,7 @@ function row(track, index) {
         <div class="title-cell">
           <div class="row-cover" style="${coverStyle(track)}"></div>
           <div class="stack">
-            <strong>${escapeHtml(track.titulo)}${track.nuevo ? '<span class="badge-new">NUEVO</span>' : ""}</strong>
+            <strong>${escapeHtml(track.titulo)}${trackIsNuevo(track) ? '<span class="badge-new">NUEVO</span>' : ""}</strong>
             <span class="muted">${escapeHtml(track.autor)}${track.instrumental ? " · Instrumental" : ""}</span>
           </div>
         </div>
@@ -337,7 +361,22 @@ function renderHome() {
     ${rowStrip("Últimos temas", state.tracks.slice(0, 14), "biblioteca")}`;
 }
 
+function renderSettings() {
+  const dias = nuevosDiasVentana();
+  viewEl.innerHTML = `
+    <div class="section-head"><h2>Ajustes</h2></div>
+    <section class="settings-panel">
+      <label class="settings-label" for="nuevos-dias-input">Días para temas nuevos</label>
+      <input id="nuevos-dias-input" class="settings-input" type="number" min="1" max="365" step="1" value="${dias}" />
+      <p class="session-help">Los temas creados en Suno dentro de ese período aparecen en Nuevos. Al actualizar la biblioteca se usa el mismo valor.</p>
+    </section>`;
+}
+
 function render() {
+  if (state.view === "ajustes") {
+    renderSettings();
+    return;
+  }
   const tracks = visibleTracks();
   if (state.view === "inicio" && !state.query && !state.tag) {
     renderHome();
@@ -1085,6 +1124,17 @@ viewEl.addEventListener("mouseover", (event) => {
   state.hoverWarmTimer = window.setTimeout(() => prefetchTrackBundle(trackId), 40);
 });
 
+viewEl.addEventListener("input", (event) => {
+  if (event.target.id !== "nuevos-dias-input") return;
+  const v = saveNuevosDiasToStorage(Number(event.target.value));
+  event.target.value = String(v);
+  updateNuevosBadge();
+  if (state.view !== "ajustes") {
+    render();
+    paintPlayer();
+  }
+});
+
 document.body.addEventListener(
   "pointerdown",
   (event) => {
@@ -1502,7 +1552,11 @@ async function triggerRemoteSyncAndWait() {
 
   let since = new Date().toISOString();
   try {
-    const response = await fetch("/api/sync-trigger", { method: "POST" });
+    const response = await fetch("/api/sync-trigger", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nuevos_dias: nuevosDiasVentana() }),
+    });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || body.ok === false) {
       if (body.error === "sync_not_configured") {
@@ -1586,7 +1640,9 @@ async function reloadCatalogFromPublished() {
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
-  if (payload.nuevos_dias) state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
+  if (loadNuevosDiasFromStorage() === null && payload.nuevos_dias) {
+    state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
+  }
   await loadKaraokeTimings();
   seedLikesFromCatalog();
   renderTags();
@@ -1690,7 +1746,9 @@ async function reloadCatalog() {
   state.tracks = payload.temas || [];
   state.tags = payload.etiquetas || [];
   state.nuevos = payload.nuevos || [];
-  if (payload.nuevos_dias) state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
+  if (loadNuevosDiasFromStorage() === null && payload.nuevos_dias) {
+    state.nuevosDias = Number(payload.nuevos_dias) || NUEVOS_DIAS;
+  }
   await loadKaraokeTimings();
   seedLikesFromCatalog();
   renderTags();

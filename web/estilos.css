@@ -325,6 +325,25 @@ dialog textarea {
 }
 .empty { color: var(--muted); padding: 48px 0; text-align: center; }
 
+.settings-panel {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.settings-label { font-weight: 650; font-size: 14px; }
+.settings-input {
+  width: 100%;
+  max-width: 160px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #333;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 16px;
+}
+
 .panel-tabs {
   display: flex;
   align-items: center;
