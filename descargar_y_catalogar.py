@@ -11,7 +11,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-ROOT = Path(r"D:\mylibreria")
+ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "suno_library.json"
 AUDIO_DIR = ROOT / "audio"
 CATALOG_JSON = ROOT / "catalogo.json"
