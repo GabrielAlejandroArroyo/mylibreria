@@ -8,14 +8,14 @@ function inferFailureHint(steps) {
     return {
       failure_hint: "suno_cookie_expired",
       user_message:
-        "La sesión Suno en GitHub expiró. En suno.com copiá __client → .env → .\\scripts\\push_suno_cookie_to_github.ps1 y volvé a Actualizar.",
+        "La sesión Suno en GitHub expiró. En la web: Conectar Suno → pegá __client de auth.suno.com, o desde PC: .\\scripts\\push_suno_cookie_to_github.ps1.",
     };
   }
   if (warnStep?.conclusion === "success" && syncStep?.conclusion === "skipped") {
     return {
       failure_hint: "suno_cookie_missing",
       user_message:
-        "Falta SUNO_COOKIE en GitHub Actions. Subila con .\\scripts\\push_suno_cookie_to_github.ps1.",
+        "Falta SUNO_COOKIE. En Vercel: Conectar Suno y subí la sesión; en PC: .\\scripts\\push_suno_cookie_to_github.ps1.",
     };
   }
   return {

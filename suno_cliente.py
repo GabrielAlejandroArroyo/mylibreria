@@ -41,10 +41,23 @@ def save_cookie(cookie: str) -> None:
     ENV_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def sanitize_cookie_raw(raw: str) -> str:
+    """Limpia pegados desde .env, GitHub Secrets o portapapeles."""
+    token = (raw or "").strip().lstrip("\ufeff")
+    token = token.replace("\r", "").replace("\n", "")
+    token = token.strip().strip('"').strip("'")
+    while token.upper().startswith("SUNO_COOKIE="):
+        token = token.split("=", 1)[1].strip()
+    return token
+
+
 def normalize_cookie(raw: str) -> str:
-    token = (raw or "").strip()
+    token = sanitize_cookie_raw(raw)
     if not token:
         return ""
+    if ";" in token and "__client=" in token:
+        parts = [part.strip() for part in token.split(";") if part.strip() and "=" in part]
+        return "; ".join(parts)
     if "__client=" in token:
         for part in token.split(";"):
             piece = part.strip()
@@ -88,7 +101,10 @@ class SunoSesion:
             "Cookie": self.cookie,
             "Origin": "https://suno.com",
             "Referer": "https://suno.com/",
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
         }
 
     def conectar(self) -> dict[str, str]:
@@ -99,7 +115,14 @@ class SunoSesion:
         response = client.get("response") or {}
         self.session_id = str(response.get("last_active_session_id") or "")
         if not self.session_id:
-            raise RuntimeError("La cookie de Suno expiró o no hay sesión activa")
+            sessions = response.get("sessions") or []
+            hint = (
+                "Renová __client en suno.com (sesión iniciada) y ejecutá "
+                "scripts/push_suno_cookie_to_github.ps1."
+            )
+            if not sessions:
+                raise RuntimeError(f"La cookie de Suno expiró o no hay sesión activa. {hint}")
+            raise RuntimeError(f"La cookie de Suno no abrió sesión activa en Clerk. {hint}")
         for session in response.get("sessions") or []:
             if session.get("id") == self.session_id:
                 user = session.get("user") or {}
@@ -123,7 +146,10 @@ class SunoSesion:
             "Content-Type": "application/json",
             "Origin": "https://suno.com",
             "Referer": "https://suno.com/",
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
         }
 
     def listar_biblioteca(self) -> list[dict]:
@@ -174,6 +200,40 @@ def decrypt_media(clip_id: str, ciphertext: bytes, rights: dict) -> bytes:
 
 def es_audio_reproducible(data: bytes) -> bool:
     return b"ftyp" in data[:64] or data[:4] == b"ID3" or data[:3] == b"\xff\xfb"
+
+
+def cookie_sesion_valida() -> bool:
+    cookie = load_env().get("SUNO_COOKIE", "")
+    if not cookie:
+        return False
+    try:
+        SunoSesion(cookie).conectar()
+        return True
+    except RuntimeError:
+        return False
+
+
+def asegurar_sesion_local(*, subir_github: bool = False, timeout: float = 300.0) -> None:
+    """Solo en PC local: renueva cookie vía Chrome/Edge si expiró."""
+    if os.environ.get("CI", "").lower() in {"1", "true", "yes"} or os.environ.get("GITHUB_ACTIONS"):
+        return
+    if cookie_sesion_valida():
+        return
+    import subprocess
+    import sys
+
+    script = ROOT / "scripts" / "capturar_cookie_suno.py"
+    if not script.is_file():
+        raise RuntimeError("Falta scripts/capturar_cookie_suno.py")
+    cmd = [sys.executable, str(script), "--timeout", str(timeout)]
+    if subir_github:
+        cmd.append("--subir-github")
+    completed = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout + 60)
+    if completed.returncode != 0:
+        detail = (completed.stdout or completed.stderr or "").strip()[:400]
+        raise RuntimeError(detail or "No se pudo capturar la cookie de Suno")
+    if not cookie_sesion_valida():
+        raise RuntimeError("La cookie capturada no abre sesión en Suno")
 
 
 def obtener_sesion() -> SunoSesion:

@@ -50,6 +50,11 @@ jobs:
         run: |
           Write-Warning "Sin SUNO_COOKIE: se publica el catálogo del repo, sin traer temas nuevos de Suno."
           echo "::warning::Configurá el secret SUNO_COOKIE en Settings → Secrets → Actions para sincronizar tu biblioteca."
+      - name: Validar cookie Suno (sesión Clerk)
+        if: steps.suno.outputs.has_cookie == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_sync == true)
+        env:
+          SUNO_COOKIE: ${{ secrets.SUNO_COOKIE }}
+        run: python scripts/validar_suno_cookie.py
       - name: Sincronizar biblioteca Suno
         if: steps.suno.outputs.has_cookie == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_sync == true)
         env:

@@ -171,10 +171,17 @@
   <dialog id="session-dialog">
     <form id="session-form" method="dialog">
       <h2>Conectar tu cuenta de Suno</h2>
-      <p>En suno.com, F12 → Application → Cookies → copiá el valor de <code>__client</code> y pegalo acá. Se guarda solo en tu PC.</p>
-      <textarea id="cookie-input" rows="4" placeholder="__client=eyJ..." required></textarea>
+      <p id="session-help-remote" class="session-help" hidden>
+        En suno.com (logueado): F12 → Application → Cookies → <strong>https://auth.suno.com</strong> →
+        copiá <code>__client</code> (valor <code>eyJ…</code>). No uses <code>__client_uat</code>.
+      </p>
+      <p id="session-help-local" class="session-help" hidden>Solo en tu PC: pegá la cookie o usá Chrome automático.</p>
+      <textarea id="cookie-input" rows="4" placeholder="__client=eyJ..."></textarea>
+      <input id="upload-pin" type="password" autocomplete="off" placeholder="Clave de subida (opcional)" hidden />
       <div class="row-actions">
-        <button type="submit" class="btn-green">Guardar y sincronizar</button>
+        <button type="submit" id="session-submit-btn" class="btn-green">Subir sesión y sincronizar</button>
+        <button type="button" id="session-auto-btn" class="btn-green" hidden>Conectar automáticamente con Suno</button>
+        <button type="button" id="session-save-local-btn" class="btn-ghost" hidden>Guardar y sincronizar</button>
         <button type="button" id="cancel-session" class="btn-ghost">Cancelar</button>
       </div>
     </form>
