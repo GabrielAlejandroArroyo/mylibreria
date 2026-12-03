@@ -42,7 +42,8 @@ Para que **Actualizar biblioteca** sincronice Suno desde la web (sin cookie en e
 
 | Variable | Valor |
 |----------|--------|
-| `GITHUB_SYNC_DISPATCH_TOKEN` | PAT de GitHub con **Actions: read and write** en este repo |
+| `GITHUB_SYNC_DISPATCH_TOKEN` | PAT con **Actions: read and write** y **Secrets: read and write** en este repo |
+| `SUNO_COOKIE_UPLOAD_PIN` | Opcional: clave que pedís en la UI al subir cookie (si no querés endpoint abierto) |
 
 ```powershell
 npx vercel env add GITHUB_SYNC_DISPATCH_TOKEN production --token <VERCEL_TOKEN>
