@@ -1129,8 +1129,10 @@ viewEl.addEventListener("input", (event) => {
   const v = saveNuevosDiasToStorage(Number(event.target.value));
   event.target.value = String(v);
   updateNuevosBadge();
-  render();
-  paintPlayer();
+  if (state.view !== "ajustes") {
+    render();
+    paintPlayer();
+  }
 });
 
 document.body.addEventListener(
