@@ -7,7 +7,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from catalog_nuevos import NUEVOS_RECENT_DAYS, es_tema_reciente
+from catalog_nuevos import dias_nuevos, es_tema_reciente
 from catalog_tags import extract_tags
 
 ROOT = Path(__file__).resolve().parent
@@ -22,6 +22,7 @@ def build_tracks() -> dict:
     raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8")) if CATALOG_PATH.is_file() else []
     state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.is_file() else {}
     nuevos = set(state.get("nuevos") or [])
+    ventana = dias_nuevos()
     tracks: list[dict] = []
     for item in raw:
         if item.get("estado") in {"error"}:
@@ -50,7 +51,8 @@ def build_tracks() -> dict:
                 "modelo": item.get("version_modelo") or item.get("modelo") or "",
                 "letra": item.get("letra") or "",
                 "audio_web": web_audio,
-                "nuevo": clip_id in nuevos or es_tema_reciente(item.get("creado") or ""),
+                "nuevo": clip_id in nuevos
+                or es_tema_reciente(item.get("creado") or "", dias=ventana),
             }
         )
     tracks.sort(key=lambda track: track["creado"], reverse=True)
@@ -66,7 +68,7 @@ def build_tracks() -> dict:
         "temas": tracks,
         "ultima_sync": state.get("ultima_sync") or datetime.now(timezone.utc).isoformat(),
         "nuevos": nuevos_ids,
-        "nuevos_dias": NUEVOS_RECENT_DAYS,
+        "nuevos_dias": ventana,
     }
 
 

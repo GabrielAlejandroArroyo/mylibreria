@@ -1,5 +1,28 @@
 const { getGithubConfig, githubRepoFetch, jsonError, WORKFLOW_FILE } = require("./github");
 
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8") || "{}";
+        resolve(JSON.parse(raw));
+      } catch (exc) {
+        reject(exc);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function normalizeNuevosDias(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "15";
+  const clamped = Math.min(365, Math.max(1, Math.round(n)));
+  return String(clamped);
+}
+
 /**
  * POST — dispara workflow_dispatch de Sincronizar Suno (cookie solo en GitHub Actions).
  */
@@ -7,6 +30,14 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return jsonError(res, 405, "method_not_allowed", "Usá POST");
   }
+
+  let body = {};
+  try {
+    body = await readBody(req);
+  } catch {
+    return jsonError(res, 400, "invalid_json", "Cuerpo JSON inválido");
+  }
+  const nuevosDias = normalizeNuevosDias(body.nuevos_dias);
 
   const config = getGithubConfig();
   if (!config.token) {
@@ -44,7 +75,7 @@ module.exports = async function handler(req, res) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ref: "main",
-        inputs: { skip_sync: "false" },
+        inputs: { skip_sync: "false", nuevos_dias: nuevosDias },
       }),
     },
   );
