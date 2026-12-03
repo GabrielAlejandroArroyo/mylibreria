@@ -3,6 +3,7 @@
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $RepoRoot
 $EnvFile = Join-Path $RepoRoot ".env"
 $Repo = "GabrielAlejandroArroyo/mylibreria"
 $Captura = Join-Path $RepoRoot "scripts\capturar_cookie_suno.py"

@@ -39,7 +39,9 @@ python scripts/capturar_cookie_suno.py --subir-github
 .\scripts\push_suno_cookie_to_github.ps1
 ```
 
-En la UI local (`http://127.0.0.1:8765`): **Conectar automáticamente con Suno** (`POST /api/sesion/auto`). Manual: F12 → `__client` → pegar en el diálogo de sesión.
+En **Vercel**: **Conectar Suno** → pegá `__client` de **auth.suno.com** → **Subir sesión y sincronizar** (`POST /api/suno-cookie`). El PAT de Vercel necesita `secrets:write`.
+
+En la UI local (`http://127.0.0.1:8765`): **Conectar automáticamente** o pegar cookie (`POST /api/sesion`).
 
 Los scripts **no imprimen** la cookie. En CI no se abre ningún navegador (`captura automática deshabilitada en CI`).
 
