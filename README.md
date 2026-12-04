@@ -49,6 +49,8 @@ Sincronizar Suno desde terminal (requiere cookie en `.env`):
 python sincronizar.py --publicar-web
 ```
 
+En tu PC el sync actualiza `catalogo.json`, `temas.json`, etc. para escuchar en local, pero **no** tenés que commitear eso: el catálogo publicado lo escribe GitHub Actions. Los archivos del catálogo quedan en `skip-worktree` (automático al sincronizar o con `python scripts/git_catalog_local.py`). Para alinear `main` con GitHub: `.\scripts\alinear-main.ps1` (hace `pull` sin conflictos). En Vercel: **Actualizar biblioteca**.
+
 ## Pruebas
 
 ```powershell
