@@ -344,6 +344,9 @@ def sincronizar_ahora() -> dict:
     try:
         if not cookie_sesion_valida():
             asegurar_sesion_local(subir_github=True, timeout=360.0)
+        from catalog_git_mask import enable_local_catalog_mask
+
+        enable_local_catalog_mask()
         resultado = sincronizar(publicar_web=True)
         invalidate_cache()
         resultado["ok"] = True

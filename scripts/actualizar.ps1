@@ -8,7 +8,9 @@ Write-Host "Se abre Chrome/Edge aparte (perfil mylibreria). NO lo cierres: logue
 & python (Join-Path $RepoRoot "scripts\capturar_cookie_suno.py") --subir-github --timeout 600
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Sincronizando biblioteca..."
+Write-Host "Sincronizando biblioteca (archivos del catálogo no ensucian git status)..."
 $env:SUNO_SUBIR_GITHUB = "0"
+& python (Join-Path $RepoRoot "scripts\git_catalog_local.py")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & python (Join-Path $RepoRoot "sincronizar.py") --publicar-web --auto-cookie
 exit $LASTEXITCODE

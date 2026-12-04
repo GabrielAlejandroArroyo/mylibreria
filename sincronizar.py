@@ -268,6 +268,10 @@ def main() -> None:
     elif not load_env().get("SUNO_COOKIE"):
         print(json.dumps({"ok": False, "error": "Falta SUNO_COOKIE"}, ensure_ascii=False))
         sys.exit(1)
+    if args.publicar_web:
+        from catalog_git_mask import enable_local_catalog_mask
+
+        enable_local_catalog_mask()
     try:
         resultado = sincronizar(publicar_web=args.publicar_web, limitar_nuevos=args.limitar)
     except Exception as exc:
